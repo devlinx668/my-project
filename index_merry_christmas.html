@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#010403">
+<title>A Christmas to Remember</title>
+<meta name="description" content="A three-dimensional Christmas tree of stardust that scatters into a particle-written Merry Christmas. Drag to explore.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Great+Vibes&family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#f4ead8; --ink-soft:rgba(244,234,216,.72); --ink-faint:rgba(244,234,216,.46);
+  --gold:#e3c17d; --gold-soft:#c8b28d; --line:rgba(244,234,216,.16); --line-soft:rgba(244,234,216,.09);
+  --sans:'Manrope',ui-sans-serif,system-ui,-apple-system,'Segoe UI','Helvetica Neue',Arial,sans-serif;
+  --serif:'Cormorant Garamond','Iowan Old Style','Palatino Linotype',Georgia,'Times New Roman',serif;
+  --hand:'Great Vibes','Cormorant Garamond',Georgia,serif;
+  --ease:cubic-bezier(.22,.8,.24,1); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#010403;color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+button{border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit}
+button:focus-visible{outline:1px solid rgba(227,193,125,.95);outline-offset:2px}
+svg{display:block}
+#app{position:fixed;inset:0;overflow:hidden}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+#gl.dragging{cursor:grabbing}
+#gl.pointing{cursor:pointer}
+.vignette{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 74% 72% at 50% 46%,rgba(0,0,0,0) 55%,rgba(0,0,0,.36) 100%)}
+.frame{position:fixed;top:0;bottom:0;left:50%;width:min(100vw,1440px);transform:translateX(-50%);z-index:10;pointer-events:none;overflow:hidden}
+.frame > *{pointer-events:auto}
+.brand{position:absolute;top:24px;left:28px;pointer-events:none;user-select:none;text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.brand-top{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:rgba(244,234,216,.92);line-height:1}
+.brand-top svg{width:15px;height:15px;color:var(--gold);flex:none}
+.brand-theme{margin-top:9px;margin-left:25px;font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--gold-soft);opacity:.92;display:flex;align-items:center;gap:8px}
+.brand-theme i{display:inline-block;width:18px;height:1px;background:linear-gradient(90deg,rgba(200,178,141,.7),rgba(200,178,141,0))}
+.hint{position:absolute;left:50%;bottom:88px;transform:translate(-50%,0);white-space:nowrap;font-size:11px;font-weight:500;letter-spacing:.13em;color:rgba(244,234,216,.62);background:rgba(7,10,8,.4);border:1px solid rgba(244,234,216,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 16px;border-radius:999px;pointer-events:none;opacity:1;transition:opacity .6s ease,transform .6s var(--ease),visibility 0s linear 0s;z-index:11}
+.hint.gone{opacity:0;transform:translate(-50%,8px);visibility:hidden;transition:opacity .6s ease,transform .6s var(--ease),visibility 0s linear .6s}
+.dock{position:absolute;left:50%;bottom:calc(20px + var(--safe-b));transform:translateX(-50%);display:flex;align-items:center;gap:1px;padding:5px 7px;border-radius:999px;background:rgba(8,11,9,.58);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px) saturate(120%);-webkit-backdrop-filter:blur(18px) saturate(120%);box-shadow:0 12px 40px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.05);max-width:calc(100% - 20px);z-index:12}
+.dock-btn{height:38px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:11px;font-weight:600;letter-spacing:.07em;color:rgba(244,234,216,.76);transition:color .2s,background .2s,transform .15s;white-space:nowrap;min-width:38px}
+.dock-btn svg{width:17px;height:17px;flex:none;stroke-width:1.55}
+.dock-btn:hover{color:#fff8ea;background:rgba(255,255,255,.06)}
+.dock-btn:active{transform:scale(.97)}
+.dock-btn.active{color:var(--gold);background:rgba(227,193,125,.09)}
+.dock-btn.dim{opacity:.4}
+.dock-sep{width:1px;height:19px;background:rgba(255,255,255,.12);flex:none;margin:0 3px}
+.dock .lbl-short{display:none}
+.dock-btn-clean{padding:0 12px;letter-spacing:.045em}
+.dock-btn-clean svg{color:var(--gold)}
+.toasts{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translateX(-50%);z-index:90;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(92vw,480px)}
+.toast{padding:10px 18px;border-radius:999px;background:rgba(11,13,11,.92);border:1px solid rgba(227,193,125,.26);color:#f7eedf;font-size:12px;font-weight:500;letter-spacing:.02em;line-height:1.35;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.42);animation:toastIn .35s var(--ease) both}
+.toast.out{animation:toastOut .4s ease both}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(6px) scale(.98)}}
+
+/* ---------- Loader ---------- */
+#loader{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 42%,#07130f 0%,#010403 72%);transition:opacity 1s ease,visibility 1s;opacity:1;visibility:visible}
+#loader.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader-star{width:46px;height:46px;color:var(--gold);margin-bottom:22px;filter:drop-shadow(0 0 18px rgba(227,193,125,.35))}
+.loader-title{font-family:var(--serif);font-weight:500;font-size:clamp(30px,4vw,46px);letter-spacing:.02em;color:#f8f0e1;text-align:center;padding:0 20px}
+.loader-sub{margin-top:9px;font-size:10px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-soft)}
+.loader-track{width:176px;height:1px;background:rgba(244,234,216,.14);margin-top:26px;overflow:hidden}
+.loader-track i{display:block;width:40%;height:100%;background:linear-gradient(90deg,rgba(227,193,125,0),#e3c17d,rgba(227,193,125,0));animation:loaderSlide 1.5s ease-in-out infinite}
+@keyframes loaderSlide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+.loader-error{display:none;max-width:420px;margin-top:18px;padding:0 24px;font-size:12px;line-height:1.6;color:#ffd6cc;text-align:center}
+#loader.failed .loader-track{display:none}
+#loader.failed .loader-error{display:block}
+
+/* ---------- Clean View ---------- */
+.brand,.hint,.dock{transition:opacity .32s ease,transform .42s var(--ease),visibility 0s linear 0s}
+.ui-reveal-zone{position:fixed;top:0;right:0;width:clamp(160px,20vw,280px);height:80px;z-index:16;pointer-events:none;-webkit-tap-highlight-color:transparent}
+body.clean-view .ui-reveal-zone{pointer-events:auto}
+.ui-reveal-btn{position:fixed;top:calc(22px + env(safe-area-inset-top, 0px));right:30px;transform:translateY(-6px);z-index:17;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 16px;border-radius:999px;border:1px solid rgba(244,234,216,.16);background:rgba(8,11,9,.42);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:rgba(244,234,216,.92);font-family:var(--sans);font-size:11px;font-weight:500;letter-spacing:.04em;line-height:1;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .34s ease,transform .34s var(--ease),visibility 0s linear .36s,background .2s,border-color .2s,color .2s}
+.ui-reveal-btn svg{width:15px;height:15px;flex:none;color:var(--gold)}
+body.clean-view.clean-reveal .ui-reveal-btn,body.clean-view.clean-pop .ui-reveal-btn{opacity:.72;visibility:visible;pointer-events:auto;transform:translateY(0);transition:opacity .28s ease,transform .32s var(--ease),visibility 0s linear 0s,background .2s,border-color .2s,color .2s}
+body.clean-view.clean-reveal .ui-reveal-btn:hover,body.clean-view.clean-reveal .ui-reveal-btn:focus-visible,body.clean-view.clean-pop .ui-reveal-btn:hover,body.clean-view.clean-pop .ui-reveal-btn:focus-visible{opacity:1;background:rgba(16,19,16,.64);border-color:rgba(227,193,125,.65);color:#fff8ea;outline:none}
+.clean-tip{position:fixed;left:50%;bottom:calc(28px + var(--safe-b));transform:translateX(-50%) translateY(8px);z-index:95;width:max-content;max-width:min(92vw,640px);padding:10px 18px;border-radius:999px;background:rgba(11,13,11,.92);border:1px solid rgba(227,193,125,.26);color:#f7eedf;font-family:var(--sans);font-size:12px;font-weight:500;letter-spacing:.02em;line-height:1.35;text-align:center;box-shadow:0 14px 34px rgba(0,0,0,.42);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .35s var(--ease),visibility 0s linear .4s}
+.clean-tip.show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0);transition:opacity .3s ease,transform .35s var(--ease),visibility 0s linear 0s}
+body.clean-view #gl{cursor:grab}
+body.clean-view #gl.dragging{cursor:grabbing}
+body.clean-view.cursor-idle,body.clean-view.cursor-idle *{cursor:none !important}
+body.clean-view .brand,body.clean-view .hint,body.clean-view .dock{opacity:0 !important;visibility:hidden !important;pointer-events:none !important;transition:opacity .3s ease,transform .4s var(--ease),visibility 0s linear .4s !important}
+body.clean-view .brand{transform:translateY(-14px)}
+body.clean-view .dock{transform:translate(-50%,18px)}
+body.clean-view .hint{transform:translate(-50%,8px)}
+body.clean-view #toasts{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
+body.clean-view .brand *,body.clean-view .dock *{pointer-events:none !important}
+
+@media (max-width:760px){
+  .brand{top:17px;left:16px}
+  .brand-top{font-size:10px;letter-spacing:.17em;gap:8px}
+  .brand-top svg{width:13px;height:13px}
+  .brand-theme{margin-top:8px;margin-left:21px;font-size:11px}
+  .hint{bottom:calc(80px + var(--safe-b));font-size:10px;letter-spacing:.08em;padding:7px 12px;max-width:calc(100% - 24px);white-space:normal;text-align:center;width:max-content}
+  .dock{bottom:calc(12px + var(--safe-b));padding:5px 5px;gap:0;max-width:calc(100% - 14px)}
+  .dock-btn{height:38px;padding:0 9px;gap:5px;font-size:10.5px;letter-spacing:.02em}
+  .dock-btn svg{width:16px;height:16px}
+  .dock-sep{margin:0 1px;height:17px}
+  .dock .lbl-full{display:none}
+  .dock .lbl-short{display:inline}
+  .toasts{bottom:calc(82px + var(--safe-b))}
+}
+@media (max-width:520px){
+  .dock{padding:4px 6px;gap:2px;max-width:calc(100% - 24px)}
+  .dock .lbl-full,.dock .lbl-short{display:none}
+  .dock-sep{display:none}
+  .dock-btn{width:40px;height:40px;min-width:40px;padding:0;gap:0}
+}
+@media (max-width:760px){
+  .ui-reveal-zone{width:min(64vw,230px);height:68px}
+  .ui-reveal-btn{top:calc(13px + env(safe-area-inset-top, 0px));right:13px;height:40px;padding:0 14px;gap:7px;font-size:11px}
+  .ui-reveal-btn svg{width:15px;height:15px}
+}
+@media (hover:none),(pointer:coarse){ .clean-tip{bottom:calc(20px + var(--safe-b))} }
+@media (max-height:560px) and (orientation:landscape){
+  .dock{bottom:calc(8px + var(--safe-b))}
+  .hint{display:none}
+  .brand{top:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .brand,.hint,.dock,.ui-reveal-btn,.clean-tip{transition-duration:.01ms !important}
+  .loader-star,.loader-track i{animation:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl" tabindex="-1" aria-label="Interactive three-dimensional Christmas tree and particle Merry Christmas"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="frame">
+    <header class="brand" aria-label="Experience title">
+      <div class="brand-top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6c.5 4.6 2.4 6.5 7 7-4.6.5-6.5 2.4-7 7-.5-4.6-2.4-6.5-7-7 4.6-.5 6.5-2.4 7-7Z"/><path d="M18.6 15.2c.2 1.8.9 2.5 2.7 2.7-1.8.2-2.5.9-2.7 2.7-.2-1.8-.9-2.5-2.7-2.7 1.8-.2 2.5-.9 2.7-2.7Z"/></svg>
+        <span>A Christmas to Remember</span>
+      </div>
+      <div class="brand-theme"><span>Classic Noel</span><i aria-hidden="true"></i></div>
+    </header>
+
+    <div id="hint" class="hint" role="status">Drag to orbit &middot; Scroll to zoom &middot; Click the star</div>
+
+    <nav class="dock" aria-label="Scene controls">
+      <button id="btnScatter" class="dock-btn" type="button" aria-label="Scatter the tree into a particle Merry Christmas">
+        <span id="icScatter" aria-hidden="true"></span><span class="lbl-full" id="lblScatterFull">Scatter</span><span class="lbl-short" id="lblScatterShort">Scatter</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="btnPlay" class="dock-btn" type="button" aria-label="Pause automatic loop">
+        <span id="icPlay" aria-hidden="true"></span><span class="lbl-full" id="lblPlayFull">Pause</span><span class="lbl-short" id="lblPlayShort">Pause</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="btnFull" class="dock-btn" type="button" aria-label="Enter fullscreen preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lbl-full" id="lblFullFull">Fullscreen</span><span class="lbl-short" id="lblFullShort">Full</span>
+      </button>
+      <span class="dock-sep" aria-hidden="true"></span>
+      <button id="btnClean" class="dock-btn dock-btn-clean" type="button" aria-label="Hide all interface for a clean view" aria-pressed="false" title="Clean View (H)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 12s3.2-6.1 8.8-6.1S20.8 12 20.8 12s-3.2 6.1-8.8 6.1S3.2 12 3.2 12Z"/><circle cx="12" cy="12" r="2.7"/><path d="M4.4 4.4 19.6 19.6"/></svg>
+        <span class="lbl-full" id="lblCleanFull">Clean View</span><span class="lbl-short" id="lblCleanShort">Clean</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="uiRevealHotzone" class="ui-reveal-zone" aria-hidden="true" inert></div>
+  <button id="uiRevealBtn" class="ui-reveal-btn" type="button" aria-label="Show interface" title="Show interface (H)" aria-hidden="true" disabled tabindex="-1">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.2 12s3.2-6.1 8.8-6.1S20.8 12 20.8 12s-3.2 6.1-8.8 6.1S3.2 12 3.2 12Z"/><circle cx="12" cy="12" r="2.7"/><path d="M12 5.9v-2.2M5.6 8.3 4 6.7M18.4 8.3 20 6.7"/></svg>
+    <span>Show interface</span>
+  </button>
+  <div id="cleanTip" class="clean-tip" role="status" aria-live="polite"></div>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <div id="loader" role="status" aria-live="polite">
+    <svg class="loader-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" aria-hidden="true"><path d="M12 1.8c.6 5.6 2.9 7.9 8.5 8.5-5.6.6-7.9 2.9-8.5 8.5-.6-5.6-2.9-7.9-8.5-8.5 5.6-.6 7.9-2.9 8.5-8.5Z"/><path d="M19 16.2c.2 1.7.8 2.3 2.5 2.5-1.7.2-2.3.8-2.5 2.5-.2-1.7-.8-2.3-2.5-2.5 1.7-.2 2.3-.8 2.5-2.5Z"/></svg>
+    <div class="loader-title">A Christmas to Remember</div>
+    <div class="loader-sub">Stringing the lights</div>
+    <div class="loader-track"><i></i></div>
+    <div class="loader-error" id="loaderErr">The scene could not be prepared. Check your connection for the Three.js library, then reload this page.</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   1. Utilities, constants & configuration
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smoothstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const TAU = Math.PI * 2;
+const UP = new THREE.Vector3(0, 1, 0);
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(rng) { return (rng() + rng() + rng() - 1.5) * 1.1547; }
+function pickWeighted(cum, total, r) { const x = r * total; let lo = 0, hi = cum.length - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < x) lo = mid + 1; else hi = mid; } return lo; }
+
+const IS_COARSE = matchMedia('(pointer: coarse)').matches;
+const IS_MOBILE = IS_COARSE || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+const LOW_POWER = IS_MOBILE || /SwiftShader|llvmpipe|Software/i.test((() => { try { const c = document.createElement('canvas'); const gl = c.getContext('webgl'); const e = gl.getExtension('WEBGL_debug_renderer_info'); return gl.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch (e) { return ''; } })());
+const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const CFG = {
+  TREE_TOP: 2.45, TREE_BOTTOM: -2.2, STAR_Y: 2.31, R0: 1.55,
+  FLOOR_Y: -2.12, FLOOR_R: 5.0,
+  TREE_HOLD: 4.8, SCATTER: 2.15, TEXT_HOLD: 7.6, REGROUP: 2.25,
+  ORN_GROUPS: [{ small: 20, medium: 9, large: 2 }, { small: 19, medium: 10, large: 2 }, { small: 20, medium: 9, large: 2 }, { small: 18, medium: 10, large: 3 }],
+  ORN_PER_GROUP: 31, ORNAMENTS: 124,
+  RIBBON_TURNS: 4.5
+};
+const XMAS = {
+  palette: ['#ffc55c', '#fff0cf', '#42c98b', '#1f8f62', '#ffb15a'],
+  orn: [
+    { color: '#edc17a', metalness: 1.0, roughness: 0.14, clearcoat: 0.45, clearcoatRoughness: 0.1, envMapIntensity: 2.25, sheen: 0, sheenColor: '#ffffff', sheenRoughness: 0.4, emissive: '#3a2207', emissiveIntensity: 0.26 },
+    { color: '#b2222c', metalness: 0.95, roughness: 0.18, clearcoat: 0.58, clearcoatRoughness: 0.11, envMapIntensity: 2.05, sheen: 0, sheenColor: '#ffffff', sheenRoughness: 0.4, emissive: '#2b0608', emissiveIntensity: 0.3 },
+    { color: '#177a55', metalness: 0.62, roughness: 0.11, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 2.45, sheen: 0, sheenColor: '#ffffff', sheenRoughness: 0.4, emissive: '#051b12', emissiveIntensity: 0.30 },
+    { color: '#ece0cb', metalness: 1.0, roughness: 0.15, clearcoat: 0.45, clearcoatRoughness: 0.12, envMapIntensity: 2.35, sheen: 0, sheenColor: '#ffffff', sheenRoughness: 0.4, emissive: '#1c1509', emissiveIntensity: 0.14 }
+  ]
+};
+function themeRadiusAt(y) {
+  const f = clamp((y - CFG.TREE_BOTTOM) / (CFG.TREE_TOP - CFG.TREE_BOTTOM), 0, 1);
+  return CFG.R0 * Math.pow(Math.max(0, 1 - f), 0.92) * (0.86 + 0.14 * smoothstep(0, 0.1, f));
+}
+const treeRadiusAtY = themeRadiusAt; // alias used by validation helpers
+
+/* ============================================================
+   2. DOM refs & state
+   ============================================================ */
+const canvas = $('#gl');
+const loader = $('#loader');
+const DOM = {
+  hint: $('#hint'), dock: $('.dock'), brand: $('.brand'),
+  btnScatter: $('#btnScatter'), icScatter: $('#icScatter'), lblScatterFull: $('#lblScatterFull'), lblScatterShort: $('#lblScatterShort'),
+  btnPlay: $('#btnPlay'), icPlay: $('#icPlay'), lblPlayFull: $('#lblPlayFull'), lblPlayShort: $('#lblPlayShort'),
+  btnFull: $('#btnFull'), lblFullFull: $('#lblFullFull'), lblFullShort: $('#lblFullShort'),
+  btnClean: $('#btnClean'), lblCleanFull: $('#lblCleanFull'), lblCleanShort: $('#lblCleanShort'),
+  uiRevealBtn: $('#uiRevealBtn'), uiRevealZone: $('#uiRevealHotzone'), cleanTip: $('#cleanTip'), toasts: $('#toasts')
+};
+const ICONS = {
+  scatter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v6M15 3h6v6M9 21H3v-6M15 21h6v-6"/><path d="M9 9 4.6 4.6M15 9l4.4-4.4M9 15l-4.4 4.4M15 15l4.4 4.4"/></svg>',
+  gather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h6V3M21 9h-6V3M3 15h6v6M21 15h-6v6"/><path d="m4.6 4.6 4.4 4.4M19.4 4.6 15 9M4.6 19.4 9 15M19.4 19.4 15 15"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5L8 5.5Z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></svg>'
+};
+DOM.icScatter.innerHTML = ICONS.scatter;
+DOM.icPlay.innerHTML = ICONS.pause;
+
+// S holds the tiny runtime state shared by the auto loop, debug hooks and QA.
+const S = {
+  state: 'TREE', phaseT: 0, auto: true, treeAngle: 0, scatterTime: 0, displayTime: 0,
+  morph: 0, scatterOutAt: 0, scatterBlend: 0, scatterCoverage: 0, viewportH: 900, pr: 1,
+  theme: 0, paused: false, clean: false, loopPaused: false
+};
+
+/* ============================================================
+   3. Renderer, scene, camera, background & lights
+   ============================================================ */
+let renderer, scene, camera, composer, renderPass, bloomPass, controls, clock;
+let bgUniforms, envTexture;
+const FONT_SANS = "'Manrope',ui-sans-serif,system-ui,sans-serif";
+const FONT_SERIF = "'Cormorant Garamond','Playfair Display',Georgia,serif";
+
+function setupRenderer() {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !LOW_POWER, alpha: false, powerPreference: 'high-performance', stencil: false });
+  renderer.setPixelRatio(1);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
+  renderer.shadowMap.enabled = false;
+  scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x03100b, 0.042);
+  camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 80);
+  camera.position.set(0, 2.55, 9.8);
+  clock = new THREE.Clock();
+}
+
+function setupEnvironment() {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = new THREE.Scene(); env.background = new THREE.Color(0x030303);
+  const disposables = [];
+  const addPanel = (w, h, px, py, pz, tx, ty, tz, hex, gain) => {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(gain), side: THREE.DoubleSide });
+    const geo = new THREE.PlaneGeometry(w, h); const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.lookAt(tx, ty, tz);
+    env.add(m); disposables.push(geo, mat);
+  };
+  const addGlobe = (r, px, py, pz, hex, gain) => {
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(gain) });
+    const geo = new THREE.SphereGeometry(r, 16, 12); const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz);
+    env.add(m); disposables.push(geo, mat);
+  };
+  // The jewellery-studio strip lights from the original tree (slightly warmer cards, same bright arcs)
+  addPanel(8.0, 1.45, 0, 6.6, 1.2, 0, 0, 0, 0xffedd2, 8.6);
+  addPanel(7.5, 0.32, 0, 5.9, -2.6, 0, 0, 0, 0xffdcad, 5.4);
+  addPanel(2.2, 0.22, -2.6, 5.4, 2.4, 0, 0, 0, 0xfff0dc, 6.2);
+  addPanel(0.95, 5.4, -5.8, 2.3, 3.7, 0, 0.2, 0, 0xffd9a6, 8.4);
+  addPanel(0.3, 4.2, -4.6, 1.9, 4.8, 0, 0.2, 0, 0xffedd2, 4.0);
+  addPanel(0.78, 4.8, 5.9, 2.2, 2.5, 0, 0.2, 0, 0xd6c6a8, 4.6);
+  addPanel(0.5, 3.8, 4.4, 2.0, -4.9, 0, 0.2, 0, 0xc8b7a0, 3.6);
+  addPanel(5.4, 0.42, 0, 2.9, -6.6, 0, 0.2, 0, 0xffcf90, 5.8);
+  addPanel(4.2, 0.24, 0.4, -0.6, 7.4, 0, 0, 0, 0xffe9c8, 2.2);
+  addGlobe(0.62, -4.4, 4.7, 5.0, 0xffdca8, 5.6);
+  addGlobe(0.45, 4.2, 4.2, -4.2, 0xd8c3a0, 4.2);
+  addGlobe(0.32, 1.6, 5.6, 4.6, 0xfff3dd, 7.0);
+  envTexture = pmrem.fromScene(env, 0.035, 0.1, 80).texture;
+  scene.environment = envTexture; scene.environmentIntensity = 0.94;
+  disposables.forEach(d => d.dispose());
+  pmrem.dispose();
+}
+
+function setupBackground() {
+  bgUniforms = {
+    uLow: { value: new THREE.Color('#010403') }, uMid: { value: new THREE.Color('#020a06') }, uHigh: { value: new THREE.Color('#05130d') },
+    uGlow: { value: new THREE.Color('#16432f') }, uGold: { value: new THREE.Color('#49351a') },
+    uBack: { value: new THREE.Vector3(-0.06, 0.17, 1).normalize() }, uGlowS: { value: 0.36 }, uGoldS: { value: 0.24 }, uTime: { value: 0 }
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: bgUniforms, depthTest: false, depthWrite: false, fog: false, side: THREE.BackSide,
+    vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `
+      varying vec3 vDir; uniform vec3 uLow, uMid, uHigh, uGlow, uGold, uBack; uniform float uGlowS, uGoldS, uTime;
+      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){
+        vec3 d = normalize(vDir); float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+        vec3 col = mix(uLow, uHigh, smoothstep(0.0, 1.0, h)); col = mix(col, uMid, (1.0 - abs(d.y)) * 0.42);
+        float centre = exp(-(1.0 - dot(d, uBack)) * 6.2);
+        float lift = 0.55 + 0.45 * smoothstep(0.0, 0.55, h);
+        col += uGlow * centre * uGlowS * lift;
+        // a narrow, quiet champagne haze in the very centre of the evergreen stage
+        float core = exp(-(1.0 - dot(d, uBack)) * 24.0);
+        col += uGold * core * uGoldS * lift;
+        col *= 0.90 + 0.10 * smoothstep(0.0, 0.7, h);
+        col += (hash(gl_FragCoord.xy + fract(uTime) * 7.13) - 0.5) * 0.0025;
+        gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+      }`
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(42, 40, 24), mat);
+  sky.frustumCulled = false; sky.renderOrder = -100; sky.name = 'sky'; scene.add(sky);
+}
+
+function setupLights() {
+  scene.add(new THREE.HemisphereLight(0xffe6c6, 0x1c1209, 0.42));
+  const key = new THREE.DirectionalLight(0xffd7a4, 2.25); key.position.set(3.8, 5.4, 4.6); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffb86c, 0.95); rim.position.set(-4.2, 1.8, -3.6); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffd2a2, 0.40); fill.position.set(-1.5, -2.2, 4.5); scene.add(fill);
+  const starLight = new THREE.PointLight(0xffc27a, 0.78, 6.5, 2); starLight.position.set(0, CFG.STAR_Y, 0.15); starLight.name = 'starLight'; scene.add(starLight);
+  scene.userData.starLight = starLight;
+  const floorLight = new THREE.PointLight(0xffbd72, 0.55, 6.8, 2); floorLight.position.set(0, CFG.FLOOR_Y + 0.35, 1.2); floorLight.name = 'floorLight'; scene.add(floorLight);
+  scene.userData.floorLight = floorLight;
+  scene.userData.keyLight = key;
+}
+
+/* ============================================================
+   4. Post-processing (kept at the previously approved strength)
+   ============================================================ */
+function setupComposer() {
+  composer = new EffectComposer(renderer);
+  renderPass = new RenderPass(scene, camera);
+  composer.addPass(renderPass);
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.45, 0.46, 1.2);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+}
+
+/* ============================================================
+   5. Ambient snow (three depth layers) and the galaxy floor
+   ============================================================ */
+let snowPts, snowMat, snowUniforms;
+let floorPts, floorMat, floorUniforms;
+
+function setupSnow() {
+  const N = IS_MOBILE ? 860 : 1340;
+  const rng = mulberry32(7331);
+  const pos = new Float32Array(N * 3), speed = new Float32Array(N), phase = new Float32Array(N), size = new Float32Array(N), drift = new Float32Array(N), kind = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const layer = i < N * 0.46 ? 0 : (i < N * 0.82 ? 1 : 2);
+    let y;
+    if (layer === 0) { y = lerp(-2.4, 6.2, rng()); speed[i] = lerp(0.16, 0.30, rng()); size[i] = lerp(0.011, 0.022, rng()); kind[i] = 0; }
+    else if (layer === 1) { y = lerp(-1.8, 7.0, rng()); speed[i] = lerp(0.38, 0.58, rng()); size[i] = lerp(0.017, 0.032, rng()); kind[i] = 0.35; }
+    else { y = lerp(-0.8, 7.4, rng()); speed[i] = lerp(0.72, 1.05, rng()); size[i] = lerp(0.032, 0.062, rng()); kind[i] = 1; }
+    pos[i * 3] = (rng() * 2 - 1) * 8.4; pos[i * 3 + 1] = y; pos[i * 3 + 2] = lerp(-4.2, 6.8, rng());
+    phase[i] = rng() * TAU; drift[i] = (rng() * 2 - 1) * (0.5 + rng());
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aDrift', new THREE.BufferAttribute(drift, 1));
+  geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1));
+  snowUniforms = { uTime: { value: 0 }, uPix: { value: 1200 }, uDpr: { value: 1 }, uSizeView: { value: 1 } };
+  snowMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false, uniforms: snowUniforms,
+    vertexShader: `
+      attribute float aSpeed; attribute float aPhase; attribute float aSize; attribute float aDrift; attribute float aKind;
+      uniform float uTime; uniform float uPix; uniform float uDpr; uniform float uSizeView;
+      varying float vAlpha; varying float vKind; varying float vTint;
+      void main(){
+        vec3 p = position;
+        p.y = mod(position.y - uTime * aSpeed + 2.8, 8.2) - 2.8;
+        p.x += sin(uTime * 0.21 * (0.5 + abs(aDrift)) + aPhase) * (0.26 + 0.34 * abs(aDrift)) + uTime * 0.035 * aDrift;
+        p.z += cos(uTime * 0.17 + aPhase * 1.3) * 0.16;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = max(1.0, -mv.z);
+        gl_PointSize = clamp(aSize * uPix * uSizeView / dist * uDpr, 1.0, 26.0);
+        gl_Position = projectionMatrix * mv;
+        float fadeY = smoothstep(-2.75, -1.7, p.y) * (1.0 - smoothstep(5.4, 7.2, p.y));
+        vAlpha = (aKind > 0.9 ? 0.30 : (aKind > 0.2 ? 0.40 : 0.50)) * fadeY;
+        vKind = aKind; vTint = fract(aPhase * 1.73);
+      }`,
+    fragmentShader: `
+      varying float vAlpha; varying float vKind; varying float vTint;
+      void main(){
+        vec2 p = gl_PointCoord - 0.5; float d = length(p) * 2.0;
+        float a;
+        if (vKind > 0.9) {
+          a = smoothstep(1.0, 0.15, d) * 0.62;
+        } else if (vKind > 0.2) {
+          a = pow(smoothstep(1.0, 0.0, d), 1.5);
+        } else {
+          float ang = atan(p.y, p.x);
+          float arms = 0.50 + 0.50 * pow(abs(cos(ang * 3.0)), 5.0);
+          a = smoothstep(arms, arms - 0.38, d) * 0.88;
+        }
+        if (a < 0.012) discard;
+        vec3 col = mix(vec3(0.92, 0.95, 1.0), vec3(1.0, 0.84, 0.58), smoothstep(0.55, 1.0, vTint));
+        gl_FragColor = vec4(col, a * vAlpha);
+      }`
+  });
+  snowPts = new THREE.Points(geo, snowMat);
+  snowPts.frustumCulled = false; snowPts.name = 'ambientSnow'; snowPts.userData.isPoints = true; snowPts.renderOrder = 1;
+  scene.add(snowPts);
+}
+
+function setupGalaxyFloor() {
+  const N = IS_MOBILE ? 15000 : 30000;
+  const rng = mulberry32(42019);
+  const pos = new Float32Array(N * 3), rad = new Float32Array(N), ang = new Float32Array(N), size = new Float32Array(N), phase = new Float32Array(N), speed = new Float32Array(N), tint = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const r = Math.pow(rng(), 0.62) * CFG.FLOOR_R;
+    // two loose spiral arms give the floor its rotating "river of stars" structure
+    const arm = (rng() < 0.68 ? (i % 2) : (rng() * 2)) * Math.PI;
+    let a = arm + r * 1.06 + gauss(rng) * (0.18 + 0.46 * (1 - r / CFG.FLOOR_R));
+    if (rng() < 0.28) a = rng() * TAU;
+    rad[i] = r; ang[i] = a; pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = Math.sin(a) * r;
+    size[i] = rng() < 0.94 ? lerp(0.008, 0.024, Math.pow(rng(), 1.6)) : lerp(0.024, 0.052, rng());
+    phase[i] = rng() * TAU; speed[i] = lerp(0.035, 0.105, rng()) * (rng() < 0.07 ? -1 : 1);
+    tint[i] = rng();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('aRad', new THREE.BufferAttribute(rad, 1));
+  geo.setAttribute('aAng', new THREE.BufferAttribute(ang, 1));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phase, 1));
+  geo.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
+  geo.setAttribute('aTint', new THREE.BufferAttribute(tint, 1));
+  floorUniforms = { uTime: { value: 0 }, uPix: { value: 1200 }, uDpr: { value: 1 }, uSizeView: { value: 1 }, uTextDim: { value: 1 } };
+  floorMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false, uniforms: floorUniforms,
+    vertexShader: `
+      attribute float aRad; attribute float aAng; attribute float aSize; attribute float aPhase; attribute float aSpeed; attribute float aTint;
+      uniform float uTime; uniform float uPix; uniform float uDpr; uniform float uSizeView; uniform float uTextDim;
+      varying float vAlpha; varying vec3 vColor;
+      void main(){
+        float R = ${CFG.FLOOR_R.toFixed(1)};
+        float r = aRad;
+        // inner stars sweep a little faster than the rim
+        float a = aAng + uTime * aSpeed * (1.35 - 0.72 * r / R);
+        vec3 p = vec3(cos(a) * r, ${CFG.FLOOR_Y.toFixed(2)} + 0.025 * sin(a * 3.0 + uTime * 0.35 + aPhase) + 0.018 * sin(r * 5.0 - uTime * 0.5), sin(a) * r);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = max(1.0, -mv.z);
+        float tw = 0.72 + 0.28 * sin(uTime * (0.8 + aTint * 1.7) + aPhase);
+        gl_PointSize = clamp(aSize * uPix * uSizeView / dist * uDpr * (0.85 + 0.25 * tw), 1.0, 24.0);
+        gl_Position = projectionMatrix * mv;
+        float core = exp(-aRad * aRad * 0.42);
+        vAlpha = (0.32 + 0.26 * tw) * uTextDim * (1.0 - smoothstep(0.80, 1.0, r / R) * 0.55) * smoothstep(0.0, 0.30, r) * (0.86 + 1.35 * core);
+        vec3 amber = vec3(1.0, 0.50, 0.20); vec3 gold = vec3(1.0, 0.72, 0.34); vec3 ivory = vec3(1.0, 0.88, 0.68); vec3 pine = vec3(0.24, 0.66, 0.46);
+        vec3 col = aTint < 0.24 ? amber : (aTint < 0.62 ? mix(gold, ivory, (aTint - 0.24) / 0.38 * 0.55) : (aTint < 0.86 ? mix(gold, ivory, 0.82) : pine));
+        vColor = col * (0.86 + 0.30 * core);
+      }`,
+    fragmentShader: `
+      varying float vAlpha; varying vec3 vColor;
+      void main(){
+        vec2 p = gl_PointCoord - 0.5; float d = length(p) * 2.0;
+        float a = pow(smoothstep(1.0, 0.0, d), 1.35);
+        if (a < 0.012) discard;
+        gl_FragColor = vec4(vColor, a * vAlpha);
+      }`
+  });
+  floorPts = new THREE.Points(geo, floorMat);
+  floorPts.frustumCulled = false; floorPts.name = 'galaxyFloor'; floorPts.userData.isPoints = true; floorPts.renderOrder = 0;
+  scene.add(floorPts);
+}
+
+/* ============================================================
+   6. Particle lettering: canvas glyph masks → 3D sample sets
+   (HTML text is never drawn; the canvas exists only to sample ink.)
+   ============================================================ */
+const TEXT_LINES = ['Merry', 'Christmas'];
+const TEXT_SPECS = {
+  land: { W: 2200, H: 1000, Tw: 10.2, Th: 4.00, cy: 0.46, line1: 0.50, ratio: 0.94, track: 0.25, gap: 10, zThick: 0.90 },
+  port: { W: 1200, H: 1020, Tw: 3.30, Th: 2.30, cy: 0.55, line1: 0.66, ratio: 0.95, track: 0.067, gap: 50, zThick: 0.64 }
+};
+const textRuntime = {
+  ready: false, key: 'land', layouts: {}, arrays: {}, ribbonArrays: {},
+  tw: 10.2, th: 3.1, cy: 0.46, yaw: 0, tilt: 0, cssScale: 1,
+  metrics: null
+};
+
+function trackedWidth(ctx, text, tracking) {
+  let w = 0;
+  for (const ch of text) w += ctx.measureText(ch).width;
+  return w + tracking * Math.max(0, text.length - 1);
+}
+function drawTracked(ctx, text, cx, baseline, tracking) {
+  const total = trackedWidth(ctx, text, tracking);
+  let x = cx - total / 2;
+  for (const ch of text) { ctx.fillText(ch, x, baseline); x += ctx.measureText(ch).width + tracking; }
+}
+
+// A clear hand-drawn calligraphic capital C: a single open oval with thick/thin modulation and
+// two outward terminal swashes (never a closed loop, crossbar or inner curl).
+const CUSTOM_C = { widthEm: 0.62, heightEm: 0.54, xHeightEm: 0.36, gapEm: 0.08, cx: 0.345, cy: -0.27, rx: 0.30, ry: 0.24, th0: -52 * Math.PI / 180, th1: -308 * Math.PI / 180 };
+const _cPt = { x: 0, y: 0, nx: 0, ny: 0, w: 0 };
+function cArcPoint(u, out) {
+  const C = CUSTOM_C, th = lerp(C.th0, C.th1, u);
+  const px = C.cx + C.rx * Math.cos(th), py = C.cy + C.ry * Math.sin(th);
+  const dx = -C.rx * Math.sin(th), dy = C.ry * Math.cos(th), len = Math.hypot(dx, dy) || 1;
+  const w = 0.030 + 0.052 * Math.pow(Math.sin(Math.PI * (0.10 + 0.82 * u)), 0.85);
+  out.x = px; out.y = py; out.nx = dy / len; out.ny = -dx / len; out.w = w;
+  return out;
+}
+function cQuadStroke(ctx, x0, y0, x1, y1, x2, y2, w0, w1, baseX, baseY, em) {
+  const N = 18; let px = x0, py = y0;
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#ffffff';
+  for (let i = 1; i <= N; i++) {
+    const t = i / N, mt = 1 - t;
+    const qx = mt * mt * x0 + 2 * mt * t * x1 + t * t * x2, qy = mt * mt * y0 + 2 * mt * t * y1 + t * t * y2;
+    ctx.beginPath(); ctx.moveTo(baseX + px * em, baseY + py * em); ctx.lineTo(baseX + qx * em, baseY + qy * em);
+    ctx.lineWidth = lerp(w0, w1, t) * em; ctx.stroke(); px = qx; py = qy;
+  }
+}
+function drawCalligraphicC(ctx, inkLeftX, baseY, em) {
+  const C = CUSTOM_C, N = 96, outer = [], inner = [];
+  for (let i = 0; i <= N; i++) {
+    const p = cArcPoint(i / N, _cPt);
+    outer.push(p.x + p.nx * p.w * 0.5, p.y + p.ny * p.w * 0.5);
+    inner.push(p.x - p.nx * p.w * 0.5, p.y - p.ny * p.w * 0.5);
+  }
+  ctx.save();
+  ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ffffff'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // variable-width ribbon along the open arc, from the upper-right terminal around the left to the lower-right terminal
+  ctx.beginPath(); ctx.moveTo(inkLeftX + outer[0] * em, baseY + outer[1] * em);
+  for (let i = 2; i < outer.length; i += 2) ctx.lineTo(inkLeftX + outer[i] * em, baseY + outer[i + 1] * em);
+  for (let i = inner.length - 2; i >= 0; i -= 2) ctx.lineTo(inkLeftX + inner[i] * em, baseY + inner[i + 1] * em);
+  ctx.closePath(); ctx.fill();
+  // top terminal: a tapered outward-upward swash; bottom terminal: a shorter outward flick that keeps the mouth open
+  const top = cArcPoint(0, _cPt); const topSw = { x: top.x, y: top.y };
+  cQuadStroke(ctx, topSw.x, topSw.y, topSw.x + 0.052, topSw.y - 0.046, topSw.x + 0.090, topSw.y - 0.044, 0.047, 0.011, inkLeftX, baseY, em);
+  const bot = cArcPoint(1, _cPt); const botSw = { x: bot.x, y: bot.y };
+  cQuadStroke(ctx, botSw.x, botSw.y, botSw.x + 0.052, botSw.y + 0.020, botSw.x + 0.090, botSw.y - 0.030, 0.044, 0.011, inkLeftX, baseY, em);
+  // tiny entry dot at the upper terminal (calligraphic weight, still well clear of the opening)
+  ctx.beginPath(); ctx.arc(inkLeftX + (topSw.x + 0.006) * em, baseY + (topSw.y - 0.002) * em, 0.026 * em, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
+function buildTextMask(key) {
+  const spec = TEXT_SPECS[key];
+  const cv = document.createElement('canvas');
+  cv.width = spec.W; cv.height = spec.H;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.clearRect(0, 0, spec.W, spec.H);
+  ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+
+  const HAND = `"Great Vibes","Cormorant Garamond",Georgia,cursive`;
+  const hasLS = 'letterSpacing' in ctx;
+  const setLS = v => { if (hasLS) ctx.letterSpacing = `${v}px`; };
+  // Both lines use Great Vibes. The second line is slightly smaller than the first (ratio 0.94 / 0.95)
+  // and receives gentle tracking so "Christmas" fills a broad second row without becoming a tall column.
+  ctx.font = `400 100px ${HAND}`; setLS(0);
+  const wMerry100 = ctx.measureText(TEXT_LINES[0]).width;
+  let s1 = 100 * (spec.W * spec.line1) / wMerry100;
+  let s2 = s1 * spec.ratio;
+  const REST = TEXT_LINES[1].slice(1); // "hristmas" in Great Vibes; the leading C is drawn as a clear calligraphic path
+  const restWidth = () => hasLS ? ctx.measureText(REST).width : trackedWidth(ctx, REST, spec.track * s2);
+
+  const setFonts = () => {
+    ctx.font = `400 ${s1}px ${HAND}`; setLS(0);
+    const m1 = ctx.measureText(TEXT_LINES[0]);
+    const a1 = m1.actualBoundingBoxAscent || s1 * 0.82, d1 = m1.actualBoundingBoxDescent || s1 * 0.30;
+    ctx.font = `400 ${s2}px ${HAND}`; setLS(spec.track * s2);
+    const m2 = ctx.measureText(REST);
+    const rLeft = m2.actualBoundingBoxLeft || 0, rRight = m2.actualBoundingBoxRight || m2.width;
+    const restW = (hasLS ? (rLeft + rRight) : restWidth());
+    const cW = CUSTOM_C.widthEm * s2, cGap = CUSTOM_C.gapEm * s2;
+    const a2 = Math.max(m2.actualBoundingBoxAscent || s2 * 0.61, CUSTOM_C.heightEm * s2), d2 = Math.max(m2.actualBoundingBoxDescent || 0, 0);
+    return { a1, d1, a2, d2, h1: a1 + d1, h2: a2 + d2, w2: cW + cGap + restW, restW, restLeft: rLeft, cW, cGap };
+  };
+  let met = setFonts();
+  let gap = spec.gap, total = met.h1 + gap + met.h2;
+  const avail = spec.H - 46;
+  if (total > avail) { const k = avail / total; s1 *= k; s2 *= k; met = setFonts(); gap *= k; total = met.h1 + gap + met.h2; }
+  const top = (spec.H - total) / 2;
+  const base1 = top + met.a1;
+  const base2 = base1 + met.d1 + gap + met.a2;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `400 ${s1}px ${HAND}`; setLS(0);
+  ctx.fillText(TEXT_LINES[0], spec.W / 2 - ctx.measureText(TEXT_LINES[0]).width / 2, base1);
+  // Second line: custom open calligraphic C + Great Vibes "hristmas", gently tracked and centred as one word.
+  const totalInk2 = met.cW + met.cGap + met.restW;
+  const startX2 = spec.W / 2 - totalInk2 / 2;
+  drawCalligraphicC(ctx, startX2, base2, s2);
+  ctx.font = `400 ${s2}px ${HAND}`; setLS(spec.track * s2);
+  if (hasLS) ctx.fillText(REST, startX2 + met.cW + met.cGap + met.restLeft, base2);
+  else drawTracked(ctx, REST, startX2 + met.cW + met.cGap + met.restW / 2, base2, spec.track * s2);
+  setLS(0);
+  const customCInfo = { method: 'canvas-path-open-ribbon', fontForRest: 'Great Vibes', widthEm: CUSTOM_C.widthEm, heightEm: CUSTOM_C.heightEm, xHeightEm: CUSTOM_C.xHeightEm, heightRatio: +(CUSTOM_C.heightEm / CUSTOM_C.xHeightEm).toFixed(2), gapEm: CUSTOM_C.gapEm, gapPx: +met.cGap.toFixed(2), cWidthPx: +met.cW.toFixed(2), cHeightPx: +(CUSTOM_C.heightEm * s2).toFixed(2), restTrackEm: spec.track, ink2WidthPx: +totalInk2.toFixed(2), cLeftPx: +startX2.toFixed(2) };
+
+  const img = ctx.getImageData(0, 0, spec.W, spec.H).data;
+  const W = spec.W, H = spec.H, step = 2;
+  const alphaAt = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : img[(y * W + x) * 4 + 3];
+  const ink = [], edge = [];
+  const splitY = base1 + met.d1 + gap * 0.5;
+  const l1b = { x: W, y: H, x2: 0, y2: 0 }, l2b = { x: W, y: H, x2: 0, y2: 0 };
+  let minX = W, maxX = 0, minY = H, maxY = 0, inkPx = 0;
+  for (let y = 0; y < H; y += step) {
+    for (let x = 0; x < W; x += step) {
+      const a = alphaAt(x, y);
+      if (a <= 34) continue;
+      ink.push(x, y); inkPx++;
+      if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y;
+      const lb = y <= splitY ? l1b : l2b;
+      if (x < lb.x) lb.x = x; if (x > lb.x2) lb.x2 = x; if (y < lb.y) lb.y = y; if (y > lb.y2) lb.y2 = y;
+      const r = 4;
+      if (alphaAt(x - r, y) < 22 || alphaAt(x + r, y) < 22 || alphaAt(x, y - r) < 22 || alphaAt(x, y + r) < 22) edge.push(x, y);
+    }
+  }
+  const bbox = { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+  const toBox = b => ({ x: b.x, y: b.y, w: Math.max(1, b.x2 - b.x), h: Math.max(1, b.y2 - b.y) });
+  const lineBBoxes = { line1: toBox(l1b), line2: toBox(l2b), splitY };
+  const cx = minX + bbox.w / 2, cy = minY + bbox.h / 2;
+  // One uniform scale for both axes: glyphs keep their natural Title Case proportions (no squashing/stretching).
+  const sx = spec.Tw / bbox.w, sy = sx, Th = bbox.h * sy;
+  return {
+    key, W, H, canvas: cv, bbox, cx, cy, sx, sy, Tw: spec.Tw, Th, cyWorld: spec.cy, lineBBoxes, fontFamily: 'Great Vibes', fontStack: HAND, ratio: spec.ratio, trackingEm: spec.track, customC: customCInfo,
+    inkPx, inkCount: ink.length / 2, edgeCount: Math.max(1, edge.length / 2),
+    ink: new Float32Array(ink), edge: new Float32Array(edge.length ? edge : ink),
+    coverage: inkPx * step * step / (W * H), aspectPx: bbox.w / bbox.h,
+    stretchY: (sy / sx), zThick: spec.zThick, fontS1: s1, fontS2: s2
+  };
+}
+
+function localFromPx(mask, px, py) {
+  return { x: (px - mask.cx) * mask.sx, y: -(py - mask.cy) * mask.sy };
+}
+function rndInk(mask, rng) {
+  const n = mask.ink.length / 2, k = (rng() * n) | 0;
+  return { x: mask.ink[k * 2] + (rng() - 0.5) * 1.5, y: mask.ink[k * 2 + 1] + (rng() - 0.5) * 1.5 };
+}
+function rndEdge(mask, rng) {
+  const n = mask.edge.length / 2, k = (rng() * n) | 0;
+  return { x: mask.edge[k * 2], y: mask.edge[k * 2 + 1] };
+}
+// A local reference-space scatter point for tree particles: role 0 ink, 1 halo, 2 dust.
+function sampleTextLocal(mask, role, rng) {
+  const hw = mask.Tw / 2, hh = mask.Th / 2;
+  let x, y, z;
+  if (role < 0.5) {
+    const p = rndInk(mask, rng), q = localFromPx(mask, p.x, p.y);
+    x = q.x; y = q.y;
+    // six stepped depth layers + a slight back-curved bow: front layers catch the light, rear layers fall to bronze
+    const nx = clamp(q.x / hw, -1, 1), ny = clamp(q.y / hh, -1, 1);
+    const layer = Math.min(5, (rng() * 6) | 0);
+    const zf = layer / 5 - 0.5 + (rng() - 0.5) * 0.10;
+    const backCurve = 0.16 * (nx * nx) + 0.05 * (ny * ny) - 0.04;
+    z = zf * mask.zThick * 0.86 + backCurve;
+  } else if (role < 1.5) {
+    // tight soft aureole: 45% hug the ink edge, 55% sit in a close shell just outside the word
+    if (rng() < 0.56) {
+      const p = rndInk(mask, rng), q = localFromPx(mask, p.x, p.y);
+      const l = Math.hypot(q.x / hw, q.y / hh) || 1;
+      const d = 0.045 + 0.13 * Math.pow(rng(), 1.35);
+      x = q.x + (q.x / hw) / l * d; y = q.y + (q.y / hh) / l * d;
+    } else {
+      const a = rng() * TAU, rr = 0.94 + 0.10 * rng();
+      x = Math.cos(a) * hw * rr; y = Math.sin(a) * hh * rr * (0.9 + 0.12 * rng());
+    }
+    x = clamp(x, -hw - 0.16, hw + 0.16); y = clamp(y, -hh - 0.14, hh + 0.14);
+    z = (rng() - 0.5) * mask.zThick * 0.96;
+  } else {
+    // sparse drifting gold dust kept outside the ink, never in the centre of the letters
+    const a = rng() * TAU, rr = 0.97 + 0.20 * Math.pow(rng(), 1.2);
+    x = Math.cos(a) * hw * rr; y = Math.sin(a) * hh * rr * 0.94;
+    z = (rng() - 0.5) * 1.05 * mask.zThick - 0.06;
+  }
+  return { x, y, z };
+}
+
+/* ============================================================
+   7. The tree: stardust points, spiral light ribbon
+   ============================================================ */
+function genTieredTree(n) {
+  const rng = mulberry32(10117);
+  const out = new Float32Array(n * 3);
+  const o = { tiers: 18, branchHi: 17, branchLo: 10, branchFrac: 0.68, tipFrac: 0.08, twigFrac: 0.08, drop: 0.165, lift: 0.05, thick: 1.0, vthick: 0.07, waviness: 0.085, waveFreq: 13, vwave: 0.018 };
+  const tiers = o.tiers, rootMin = -2.08, rootMax = 2.6, span = rootMax - rootMin;
+  const data = [], cum = [];
+  let wsum = 0;
+  for (let i = 0; i < tiers; i++) {
+    const f = (i + 0.5) / tiers;
+    const profile = Math.pow(1 - f, 0.92) * (0.88 + 0.12 * smoothstep(0, 0.1, f));
+    const R = CFG.R0 * profile * (0.955 + 0.09 * rng());
+    const nb = Math.max(7, Math.round(lerp(o.branchHi, o.branchLo, Math.pow(f, 0.85)) + (rng() - 0.5) * 2));
+    const off = rng() * TAU; const branches = [];
+    for (let b = 0; b < nb; b++) branches.push({ ang: off + (b / nb) * TAU + (rng() - 0.5) * 0.3, len: R * (0.78 + 0.27 * rng()), drop: o.drop * (0.72 + 0.56 * rng()), lift: o.lift * (0.7 + 0.65 * rng()), phase: rng() * TAU, wav: rng() });
+    data.push({ i, f, yRoot: rootMin + (i + 0.5) * span / tiers, R, nb, branches });
+    wsum += Math.pow(R + 0.065, 1.08); cum.push(wsum);
+  }
+  const tierSpacing = span / tiers;
+  let p = 0;
+  for (let k = 0; k < n; k++) {
+    const tier = data[pickWeighted(cum, wsum, rng())];
+    const r = rng(); let x, y, z;
+    if (r < o.branchFrac + o.tipFrac + o.twigFrac) {
+      const br = tier.branches[(rng() * tier.nb) | 0];
+      const isTip = r >= o.branchFrac && r < o.branchFrac + o.tipFrac;
+      const isTwig = r >= o.branchFrac + o.tipFrac;
+      if (isTip) {
+        const s = 0.92 + 0.15 * rng(), lat = gauss(rng) * (0.035 + 0.03 * rng()), rad = s * br.len;
+        const cs = Math.cos(br.ang), sn = Math.sin(br.ang);
+        x = cs * rad - sn * lat; z = sn * rad + cs * lat;
+        y = tier.yRoot - br.drop * Math.pow(s, 1.55) + br.lift * Math.pow(s, 3.0) + gauss(rng) * 0.032;
+      } else if (isTwig) {
+        const s0 = 0.28 + 0.5 * rng(), side = rng() < 0.5 ? -1 : 1, a2 = br.ang + side * (0.2 + 0.2 * rng()), len2 = br.len * (0.11 + 0.14 * rng());
+        const baseR = s0 * br.len, cs = Math.cos(br.ang), sn = Math.sin(br.ang), bx = cs * baseR, bz = sn * baseR;
+        const y0 = tier.yRoot - br.drop * Math.pow(s0, 1.55) + br.lift * Math.pow(s0, 3.0), s2 = 0.15 + 0.85 * rng();
+        x = bx + Math.cos(a2) * len2 * s2 + gauss(rng) * 0.012; z = bz + Math.sin(a2) * len2 * s2 + gauss(rng) * 0.012;
+        y = y0 + (o.lift * 1.1 - br.drop * 0.18) * s2 * (len2 / Math.max(0.12, br.len * 0.4)) + gauss(rng) * 0.022;
+      } else {
+        const s = 0.05 + 0.95 * (1 - Math.pow(rng(), 1.34)), rad = s * br.len + gauss(rng) * 0.018, cs = Math.cos(br.ang), sn = Math.sin(br.ang);
+        const lat = gauss(rng) * o.thick * (0.03 + 0.075 * s) + Math.sin(s * o.waveFreq + br.phase) * o.waviness * s * (0.6 + 0.5 * br.wav);
+        x = cs * rad - sn * lat; z = sn * rad + cs * lat;
+        y = tier.yRoot - br.drop * Math.pow(s, 1.55) + br.lift * Math.pow(s, 3.0) + gauss(rng) * o.vthick * (0.025 + 0.06 * s) + Math.sin(s * 9.0 + br.phase) * o.vwave * s;
+      }
+    } else {
+      const ang = rng() * TAU, rr = tier.R * (0.1 + 0.76 * Math.pow(rng(), 0.72));
+      x = Math.cos(ang) * rr; z = Math.sin(ang) * rr;
+      y = tier.yRoot - tierSpacing * (0.15 + 0.6 * rng()) + gauss(rng) * tierSpacing * 0.42;
+    }
+    out[p++] = x; out[p++] = clamp(y, -2.34, 2.52); out[p++] = z;
+  }
+  return out;
+}
+
+const PARTICLE_VERT = `
+  attribute vec3 aScatterPos;
+  attribute vec4 aMiscA, aMiscB, aMiscC;
+  #define aSize aMiscA.x
+  #define aPhase aMiscA.y
+  #define aTint aMiscA.z
+  #define aDelay aMiscA.w
+  #define aSwirl aMiscB.x
+  #define aKind aMiscB.y
+  #define aSpeed aMiscB.z
+  #define aRole aMiscB.w
+  #define aGoldTier aMiscC.x
+  #define aSpark aMiscC.y
+  #define aFlow aMiscC.z
+  #define aAccent aMiscC.w
+  uniform float uMorph, uTreeAngle, uDisplayTime, uPixScale, uTextGain, uTextScale, uTextYaw, uTextTilt, uTextDensity;
+  uniform vec2 uTextHalfRef; uniform float uTextZRef;
+  uniform vec3 uTextPos, uPalette[5], uGold[6], uAccent[3];
+  varying vec3 vColor; varying float vAlpha; varying float vKind; varying float vSpark; varying float vText; varying float vRot;
+  float morphAt(float m, float d){ float s = d * 0.30; float x = clamp((m - s * 0.5) / (1.0 - s * 0.5), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+  vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
+  vec3 palAt(float t){
+    t = clamp(t, 0.0, 4.0);
+    vec3 k = uPalette[0]; k = mix(k, uPalette[1], clamp(t, 0.0, 1.0)); k = mix(k, uPalette[2], clamp(t - 1.0, 0.0, 1.0));
+    k = mix(k, uPalette[3], clamp(t - 2.0, 0.0, 1.0)); k = mix(k, uPalette[4], clamp(t - 3.0, 0.0, 1.0)); return k;
+  }
+  vec3 goldAt(float t){
+    t = clamp(t, 0.0, 5.0);
+    vec3 k = uGold[0]; k = mix(k, uGold[1], clamp(t, 0.0, 1.0)); k = mix(k, uGold[2], clamp(t - 1.0, 0.0, 1.0));
+    k = mix(k, uGold[3], clamp(t - 2.0, 0.0, 1.0)); k = mix(k, uGold[4], clamp(t - 3.0, 0.0, 1.0));
+    k = mix(k, uGold[5], clamp(t - 4.0, 0.0, 1.0)); return k;
+  }
+  vec3 textWorld(vec3 loc, float role){
+    vec3 p = loc * uTextScale;
+    float dr = role < 0.5 ? 0.006 : (role < 1.5 ? 0.035 : 0.050);
+    vec2 drift = vec2(sin(uDisplayTime * 0.55 * aSpeed + aPhase), cos(uDisplayTime * 0.47 * aSpeed + aPhase * 1.7)) * dr;
+    if (aFlow > 0.5) drift += vec2(sin(uDisplayTime * 0.15 + aPhase * 4.1), 0.55 * sin(uDisplayTime * 0.11 + aPhase * 2.3)) * 0.20;
+    p.xy += drift;
+    float cy = cos(uTextYaw), sy = sin(uTextYaw);
+    vec3 q = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    float ct = cos(uTextTilt), st = sin(uTextTilt);
+    q = vec3(q.x, q.y * ct - q.z * st, q.y * st + q.z * ct);
+    return q + uTextPos;
+  }
+  void main(){
+    vec3 treePos = rotY(position, uTreeAngle);
+    float m = morphAt(uMorph, aDelay);
+    float txt = smoothstep(0.0, 0.72, m);
+    vec3 target = textWorld(aScatterPos, aRole);
+    vec3 world = mix(treePos, target, m);
+    float arc = sin(3.14159265 * m);
+    world = rotY(world, aSwirl * 0.42 * arc);
+    world.y += arc * (0.12 + 0.22 * aSwirl);
+    vec4 mv = modelViewMatrix * vec4(world, 1.0);
+    float dist = max(0.6, -mv.z);
+
+    // -------- tree: original pixel-scaled stardust with 80/15/5 fine / soft / glint classes
+    float t1 = 0.62 + 0.38 * sin(uDisplayTime * (0.9 + aSpeed * 1.7) + aPhase * 37.0);
+    float t2 = pow(0.5 + 0.5 * sin(uDisplayTime * (1.2 + aSpeed * 2.2) + aPhase * 53.0), 3.0);
+    float treeBright; float treeA;
+    if (aKind < 0.5) { treeBright = 0.55 + 0.45 * t1; }
+    else if (aKind < 1.5) { treeBright = 0.80 + 0.42 * t1; }
+    else { treeBright = 0.92 + 0.62 * t2 + 0.12 * t1; }
+    float nearFar = 1.0 - smoothstep(6.8, 13.4, dist);
+    treeBright *= mix(1.0, mix(0.52, 1.16, nearFar), m);
+    treeA = clamp(0.56 + 0.44 * t1 + aKind * 0.12, 0.0, 1.34) * 0.48;
+    vec3 treeCol = palAt(clamp(aTint, 0.0, 4.0)) * treeBright;
+    float treeSize = aSize * uPixScale * (9.6 / dist);
+
+    // -------- lettering: six-step bronze-to-ivory gold shaded by height, depth and random tier
+    float ny = clamp(aScatterPos.y / uTextHalfRef.y, -1.0, 1.0);
+    float nz = clamp(aScatterPos.z / max(0.05, uTextZRef), -1.0, 1.0);
+    float tierF = clamp(aGoldTier + 1.05 * ny + 0.82 * nz + 0.32 * (fract(aPhase * 13.7) - 0.5), 0.0, 5.0);
+    vec3 gcol = goldAt(tierF);
+    if (aAccent > 0.5 && aRole < 1.5) {
+      vec3 ac = aAccent < 1.5 ? uAccent[0] : (aAccent < 2.5 ? uAccent[1] : uAccent[2]);
+      gcol = mix(ac, gcol, aRole < 0.5 ? 0.66 : 0.34);
+    }
+    float lum = mix(0.84, 1.24, smoothstep(-1.0, 1.0, ny)) * mix(0.64, 1.16, smoothstep(-1.0, 1.0, nz)) * (0.88 + 0.24 * fract(aPhase * 7.31));
+    lum = clamp(lum, 0.50, 1.34);
+    float spPer = 1.8 + 2.7 * fract(aSpeed * 0.61);
+    float spW = 0.5 + 0.5 * sin(6.28318 / spPer * uDisplayTime + aPhase * 17.0);
+    float spTw = 0.70 + 0.30 * sin(uDisplayTime * (0.65 + 1.15 * aSpeed) + aPhase * 11.0);
+    float hdr = 1.0;
+    if (aSpark > 0.5) { hdr = (aSpark > 1.5 ? 1.86 : 1.56) + (aSpark > 1.5 ? 0.46 : 0.54) * spW; }
+    vec3 textCol = gcol * lum * hdr;
+    float textA;
+    if (aRole < 0.5) textA = aSpark > 0.5 ? 0.76 + 0.22 * spW : 0.96;
+    else if (aRole < 1.5) textA = aFlow > 0.5 ? 0.62 : 0.52;
+    else textA = aFlow > 0.5 ? 0.58 : 0.38;
+    textA *= 0.80 + 0.20 * spTw;
+    textA *= mix(1.0, uTextDensity, smoothstep(0.0, 0.8, m));
+    float kindSize = aKind > 1.5 ? 0.68 : (aKind > 0.5 ? 0.85 : 1.15);
+    float textSize = aSize * kindSize * (uPixScale * uTextGain) * (9.6 / dist);
+    if (aSpark > 0.5) textSize *= aSpark > 1.5 ? 1.34 : 1.18;
+    if (aFlow > 0.5) textSize *= 0.78;
+
+    vColor = mix(treeCol, textCol, txt);
+    vAlpha = mix(treeA, textA, txt);
+    vKind = aKind; vSpark = aSpark * txt; vText = txt; vRot = aPhase * 6.2831 + uDisplayTime * 0.16;
+    gl_PointSize = clamp(mix(treeSize, textSize, txt), 1.0, 44.0);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const PARTICLE_FRAG = `
+  varying vec3 vColor; varying float vAlpha; varying float vKind; varying float vSpark; varying float vText; varying float vRot;
+  void main(){
+    vec2 uv = gl_PointCoord - 0.5; uv.y = -uv.y;
+    float r = length(uv) * 2.0;
+    if (r > 1.0) discard;
+    float a = 0.0;
+    if (vSpark > 0.5) {
+      float cr = cos(vRot), sr = sin(vRot);
+      vec2 q = vec2(uv.x * cr - uv.y * sr, uv.x * sr + uv.y * cr);
+      float ang = atan(q.y, q.x);
+      float arms = pow(abs(cos(ang * 2.0)), 26.0);
+      float diag = pow(abs(cos(ang * 2.0 + 0.785398)), 36.0) * 0.28;
+      if (vSpark > 1.5) { arms = pow(abs(cos(ang * 3.0)), 27.0); diag = 0.0; }
+      float core = exp(-r * r * 13.0);
+      float fall = pow(max(0.0, 1.0 - r), 1.35);
+      a = clamp(core * 1.18 + (arms + diag) * fall * 1.45, 0.0, 1.9);
+      a += 0.12 * exp(-r * r * 3.0);
+    } else if (vKind < 0.5) {
+      a = exp(-r * r * 5.6) * 0.85 + (1.0 - smoothstep(0.55, 1.0, r)) * 0.12;
+    } else if (vKind < 1.5) {
+      a = exp(-r * r * 7.8) + 0.2 * exp(-r * r * 2.1);
+    } else if (vText > 0.5) {
+      a = exp(-r * r * 10.5) * 1.08 + 0.22 * (1.0 - smoothstep(0.25, 1.0, r));
+    } else {
+      float cr = cos(vRot), sr = sin(vRot);
+      vec2 q = vec2(uv.x * cr - uv.y * sr, uv.x * sr + uv.y * cr);
+      float ang = atan(q.y, q.x);
+      float arms4 = pow(abs(cos(ang * 2.0)), 25.0);
+      float diag = pow(abs(cos(ang * 2.0 + 0.785398)), 36.0) * 0.26;
+      float core = exp(-r * r * 13.0);
+      float fall = pow(max(0.0, 1.0 - r), 1.35);
+      a = clamp(core * 1.3 + (arms4 + diag) * fall * 1.55, 0.0, 2.3);
+      a += 0.14 * exp(-r * r * 2.5) * (1.0 - smoothstep(0.1, 1.0, r));
+    }
+    if (a < 0.004) discard;
+    gl_FragColor = vec4(vColor, clamp(a * vAlpha, 0.0, 1.0));
+  }`;
+
+let treeParticles, pMat, pGeo;
+const particlePick = { N: 0 };
+
+function buildTreeParticles() {
+  const N = IS_MOBILE ? 32000 : 45000;
+  particlePick.N = N;
+  const rng = mulberry32(77123);
+  const tree = genTieredTree(N);
+  const aSize = new Float32Array(N), aPhase = new Float32Array(N), aTint = new Float32Array(N), aDelay = new Float32Array(N), aSwirl = new Float32Array(N), aKind = new Float32Array(N), aSpeed = new Float32Array(N), aRole = new Float32Array(N);
+  const aGoldTier = new Float32Array(N), aSpark = new Float32Array(N), aFlow = new Float32Array(N), aAccent = new Float32Array(N);
+  // exact 80% fine / 15% soft / 5% bright glints, shuffled across the tree
+  const kinds = new Array(N);
+  const kMedium = Math.round(N * 0.15), kBright = Math.round(N * 0.05);
+  for (let i = 0; i < N; i++) kinds[i] = i < kMedium ? 1 : (i < kMedium + kBright ? 2 : 0);
+  for (let i = N - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; const t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
+  const tintCum = [0.34, 0.62, 0.82, 0.95, 1.0]; // honey gold 34, champagne 28, ivory 20, emerald 13, ruby-rose 5
+  const roles = new Uint8Array(N);
+  let nFlow = 0;
+  for (let i = 0; i < N; i++) {
+    tree[i * 3 + 1] = clamp(tree[i * 3 + 1], -2.34, 2.52);
+    const tr = rng(); let ti = 0; while (ti < 4 && tr > tintCum[ti]) ti++;
+    aTint[i] = clamp(ti + (rng() - 0.55) * 0.85, 0, 4);
+    const rr = rng(); const role = rr < 0.90 ? 0 : (rr < 0.97 ? 1 : 2);
+    roles[i] = role; aRole[i] = role;
+    const kind = kinds[i]; aKind[i] = kind;
+    if (kind === 0) aSize[i] = 1.05 + 1.25 * Math.pow(rng(), 1.35);
+    else if (kind === 1) aSize[i] = 2.6 + 1.75 * rng();
+    else aSize[i] = 5.4 + 2.9 * Math.pow(rng(), 0.8);
+    aPhase[i] = rng(); aDelay[i] = Math.pow(rng(), 0.9);
+    aSwirl[i] = (rng() < 0.5 ? -1 : 1) * (0.42 + 0.58 * rng());
+    aSpeed[i] = 0.7 + 0.6 * rng();
+    // base gold tier: 24% dark bronze/amber, 36% gold, 27% champagne, 10% ivory, 3% reserved for sparkles
+    const gr = rng();
+    aGoldTier[i] = gr < 0.12 ? 0 : (gr < 0.24 ? 1 : (gr < 0.44 ? 2 : (gr < 0.60 ? 3 : (gr < 0.87 ? 4 : 5))));
+    // star glints: 6% four-point + 1.8% six-point among ink; lighter share on the halo
+    const sr = rng(); let spark = 0;
+    if (role === 0) spark = sr < 0.060 ? 1 : (sr < 0.078 ? 2 : 0);
+    else if (role === 1) spark = sr < 0.16 ? 1 : (sr < 0.20 ? 2 : 0);
+    aSpark[i] = spark; if (spark > 0) aGoldTier[i] = 5.0;
+    if (role === 2 && nFlow < 90) { aFlow[i] = 1; nFlow++; }
+    // ruby / rose / emerald micro accents at glyph edges and halo
+    const ar = rng(); let acc = 0;
+    if (role === 0 && ar < 0.040) acc = ar < 0.013 ? 1 : (ar < 0.026 ? 2 : 3);
+    else if (role === 1 && ar < 0.16) acc = ar < 0.05 ? 1 : (ar < 0.10 ? 3 : 2);
+    aAccent[i] = acc;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(tree, 3));
+  const mA = new Float32Array(N * 4), mB = new Float32Array(N * 4), mC = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { mA[i * 4] = aSize[i]; mA[i * 4 + 1] = aPhase[i]; mA[i * 4 + 2] = aTint[i]; mA[i * 4 + 3] = aDelay[i]; mB[i * 4] = aSwirl[i]; mB[i * 4 + 1] = aKind[i]; mB[i * 4 + 2] = aSpeed[i]; mB[i * 4 + 3] = aRole[i]; mC[i * 4] = aGoldTier[i]; mC[i * 4 + 1] = aSpark[i]; mC[i * 4 + 2] = aFlow[i]; mC[i * 4 + 3] = aAccent[i]; }
+  geo.setAttribute('aMiscA', new THREE.BufferAttribute(mA, 4)); geo.setAttribute('aMiscB', new THREE.BufferAttribute(mB, 4)); geo.setAttribute('aMiscC', new THREE.BufferAttribute(mC, 4));
+  geo.userData = { scatterByLayout: {}, roles };
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.1, 0), 24);
+  pGeo = geo;
+  const treePal = ['#ffbe62', '#ffd68e', '#fff0d2', '#2faa78', '#d17a5a'].map(c => new THREE.Color(c));
+  const goldPal = ['#6f431c', '#a86728', '#d08f3b', '#e9b654', '#ffd382', '#fff0c8'].map(c => new THREE.Color(c));
+  const accPal = ['#e4a07a', '#b12b3c', '#1f8f66'].map(c => new THREE.Color(c));
+  pMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: {
+      uMorph: { value: 0 }, uTreeAngle: { value: 0 }, uDisplayTime: { value: 0 }, uPixScale: { value: 1 }, uTextGain: { value: 1.35 },
+      uTextScale: { value: 1 }, uTextYaw: { value: 0 }, uTextTilt: { value: 0 }, uTextDensity: { value: 1 }, uTextPos: { value: new THREE.Vector3(0, 0.46, 0) },
+      uTextHalfRef: { value: new THREE.Vector2(5.1, 1.55) }, uTextZRef: { value: 0.5 },
+      uPalette: { value: treePal }, uGold: { value: goldPal }, uAccent: { value: accPal }
+    },
+    vertexShader: PARTICLE_VERT, fragmentShader: PARTICLE_FRAG
+  });
+  treeParticles = new THREE.Points(geo, pMat);
+  treeParticles.frustumCulled = false; treeParticles.name = 'treeParticles'; treeParticles.userData.isPoints = true; treeParticles.renderOrder = 4;
+  scene.add(treeParticles);
+  populateTreeScatter();
+}
+
+function populateTreeScatter() {
+  const N = particlePick.N, roles = pGeo.userData.roles;
+  for (const key of ['land', 'port']) {
+    const mask = textRuntime.layouts[key]; if (!mask) continue;
+    const rng = mulberry32(key === 'land' ? 90210 : 90211);
+    const arr = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const q = sampleTextLocal(mask, roles[i], rng);
+      arr[i * 3] = q.x; arr[i * 3 + 1] = q.y; arr[i * 3 + 2] = q.z;
+    }
+    pGeo.userData.scatterByLayout[key] = arr;
+  }
+}
+
+/* ---------- Spiral light ribbon: original luminous band that unravels into letter sparks/aura and floor dust ---------- */
+const RIBBON_VERT = `
+  attribute vec4 aRibA, aRibB, aRibC, aRibD;
+  attribute vec3 aScatterPos, aFloorPos;
+  #define aT0 aRibA.x
+  #define aU aRibA.y
+  #define aThick aRibA.z
+  #define aKind aRibA.w
+  #define aSize aRibB.x
+  #define aAlpha aRibB.y
+  #define aFlow aRibB.z
+  #define aSeed aRibB.w
+  #define aTint aRibC.x
+  #define aSwirl aRibC.y
+  #define aDelay aRibC.z
+  #define aTextRole aRibC.w
+  #define aGoldTier aRibD.x
+  #define aSpark aRibD.y
+  #define aAccent aRibD.z
+  #define aRole aRibD.w
+  uniform float uMorph, uTreeAngle, uDisplayTime, uPixScale, uTextGain, uRefDepth, uTextScale, uTextYaw, uTextTilt, uTextDensity;
+  uniform vec2 uTextHalfRef; uniform float uTextZRef;
+  uniform vec3 uTextPos, uColCore, uColEdge, uColStar, uGold[6], uAccent[3];
+  varying vec3 vColor; varying float vAlpha; varying float vKind; varying float vSpark; varying float vText; varying float vRot;
+  float morphAt(float m, float d){ float s = d * 0.32; float x = clamp((m - s * 0.5) / (1.0 - s * 0.5), 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+  vec3 rotY(vec3 p, float a){ float c = cos(a), s = sin(a); return vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); }
+  vec3 goldAt(float t){
+    t = clamp(t, 0.0, 5.0);
+    vec3 k = uGold[0]; k = mix(k, uGold[1], clamp(t, 0.0, 1.0)); k = mix(k, uGold[2], clamp(t - 1.0, 0.0, 1.0));
+    k = mix(k, uGold[3], clamp(t - 2.0, 0.0, 1.0)); k = mix(k, uGold[4], clamp(t - 3.0, 0.0, 1.0));
+    k = mix(k, uGold[5], clamp(t - 4.0, 0.0, 1.0)); return k;
+  }
+  vec3 textWorld(vec3 loc, float role){
+    vec3 p = loc * uTextScale;
+    float dr = role < 0.5 ? 0.055 : 0.008;
+    p.xy += vec2(sin(uDisplayTime * 0.5 * (0.5 + aSeed) + aSeed * 6.0), cos(uDisplayTime * 0.43 * (0.5 + aSeed) + aSeed * 9.0)) * dr;
+    float cy = cos(uTextYaw), sy = sin(uTextYaw);
+    vec3 q = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
+    float ct = cos(uTextTilt), st = sin(uTextTilt);
+    q = vec3(q.x, q.y * ct - q.z * st, q.y * st + q.z * ct);
+    return q + uTextPos;
+  }
+  void main(){
+    // -------- original tree ribbon: a 4.5-turn band flowing around the tree envelope
+    float t = fract(aT0 + uDisplayTime * aFlow);
+    float tFade = smoothstep(0.0, 0.022, t) * smoothstep(1.0, 0.982, t);
+    float y = mix(-2.23, 2.14, t) + 0.062 * sin(6.28318 * t * 2.4 + aSeed * 6.0);
+    float baseR = 1.56 * pow(max(0.0, 1.0 - t), 0.80) + 0.085;
+    float wob = 1.0 + 0.045 * sin(t * 39.0 + aSeed * 5.0);
+    float theta = 6.28318 * 4.5 * t + 0.34 * sin(t * 15.0 + aSeed * 2.0) + 1.05;
+    float twist = 0.32 * sin(6.28318 * t * 1.7 + 2.3);
+    float halfW = mix(0.19, 0.072, smoothstep(0.0, 1.0, t)) * (0.86 + 0.28 * (0.5 + 0.5 * sin(t * 44.0 + aSeed * 9.0)));
+    vec3 radial = vec3(cos(theta), 0.0, sin(theta));
+    vec3 ribbon = radial * (baseR * wob + aU * halfW * sin(twist) + aThick) + vec3(0.0, y + aU * halfW * cos(twist), 0.0);
+    ribbon = rotY(ribbon, uTreeAngle);
+    float m = morphAt(uMorph, aDelay);
+    float txt = smoothstep(0.0, 0.70, m);
+    float rise = step(1.5, aTextRole);
+    vec3 settledText = textWorld(aScatterPos, aRole);
+    vec3 fdrift = vec3(sin(uDisplayTime * 0.45 + aSeed * 5.0), 0.0, cos(uDisplayTime * 0.37 + aSeed * 7.0)) * 0.045;
+    vec3 floorP = aFloorPos + fdrift + vec3(0.0, 0.025 * sin(uDisplayTime * 0.7 + aSeed * 8.0), 0.0);
+    vec3 settled = mix(settledText, floorP, rise);
+    vec3 world = mix(ribbon, settled, m);
+    float arc = sin(3.14159265 * m);
+    world = rotY(world, aSwirl * (0.40 + 0.45 * rise) * arc);
+    world.y += arc * (0.14 + 0.15 * aSwirl);
+    vec4 mv = modelViewMatrix * vec4(world, 1.0);
+    float dist = max(0.6, -mv.z);
+
+    // tree size (old pixel formula) and text size
+    float treeSize = aSize * uPixScale * (uRefDepth / dist) * 1.18;
+    float kindSize = aKind > 1.5 ? 0.42 : (aKind > 0.5 ? 1.35 : 1.25);
+    float textSize = aSize * kindSize * (uPixScale * uTextGain) * (9.6 / dist);
+    if (aSpark > 0.5) textSize *= aTextRole < 1.5 ? (aSpark > 1.5 ? 1.32 : 1.16) : 1.0;
+    if (aTextRole > 1.5) textSize *= 0.86;
+    gl_PointSize = clamp(mix(treeSize, textSize, txt), 1.0, 44.0);
+
+    // tree colours: original warm champagne/amber core, gold-white edges, warm sparks
+    float edgeFade = aKind < 0.5 ? 1.0 : (aKind < 1.5 ? smoothstep(1.02, 0.52, abs(aU)) : 1.0);
+    float twT = 0.78 + 0.22 * sin(uDisplayTime * (0.7 + aSeed * 0.9) + aSeed * 23.0);
+    float treeA = edgeFade * tFade * aAlpha * mix(1.0, 0.62, m) * twT;
+    vec3 c; float hdr; float edgeSpan = 1.0;
+    if (aKind < 0.5) { c = mix(uColCore, uColEdge, aTint * 0.35); hdr = 1.20 + 0.24 * aTint; }
+    else if (aKind < 1.5) { c = mix(uColEdge, uColCore, aTint * 0.30); hdr = 0.78 + 0.22 * aTint; }
+    else { c = mix(uColStar, uColEdge, aTint * 0.25); hdr = 1.55; }
+    vec3 treeCol = c * hdr * mix(0.88, 1.0, txt);
+
+    // text colours: six-tier gold, lit from above and the front, sparkles get restrained HDR
+    float ny = clamp(aScatterPos.y / uTextHalfRef.y, -1.0, 1.0);
+    float nz = clamp(aScatterPos.z / max(0.05, uTextZRef), -1.0, 1.0);
+    float tierF = clamp(aGoldTier + 0.95 * ny + 0.78 * nz + 0.30 * (fract(aSeed * 13.7) - 0.5), 0.0, 5.0);
+    vec3 gcol = goldAt(tierF);
+    if (aAccent > 0.5) {
+      vec3 ac = aAccent < 1.5 ? uAccent[0] : (aAccent < 2.5 ? uAccent[1] : uAccent[2]);
+      gcol = mix(ac, gcol, 0.40);
+    }
+    float lum = mix(0.86, 1.22, smoothstep(-1.0, 1.0, ny)) * mix(0.66, 1.15, smoothstep(-1.0, 1.0, nz));
+    lum = clamp(lum, 0.52, 1.32);
+    float spPer = 1.8 + 2.7 * fract(aSeed * 0.61 + 0.17);
+    float spW = 0.5 + 0.5 * sin(6.28318 / spPer * uDisplayTime + aSeed * 19.0);
+    float hdrS = 1.0; if (aSpark > 0.5) hdrS = (aSpark > 1.5 ? 1.88 : 1.58) + (aSpark > 1.5 ? 0.45 : 0.52) * spW;
+    vec3 textCol = gcol * lum * hdrS;
+    float roleA = aTextRole > 1.5 ? 0.55 : (aTextRole < 0.5 ? 0.52 : 0.86);
+    float textA = roleA * (0.74 + 0.26 * twT) * mix(1.0, uTextDensity, smoothstep(0.0, 0.8, m));
+    if (aSpark > 0.5) textA *= 0.82 + 0.18 * spW;
+    if (rise > 0.5) textA *= 0.9;
+
+    vColor = mix(treeCol, textCol, txt);
+    vAlpha = mix(treeA, textA, txt);
+    vKind = aKind; vSpark = aSpark * txt; vText = txt; vRot = aSeed * 6.283 + uDisplayTime * 0.22;
+    gl_Position = projectionMatrix * mv;
+  }`;
+let ribbonPts, ribbonMat, ribbonGeo, ribbonOccluder;
+
+function buildRibbon() {
+  const lite = IS_MOBILE || window.innerWidth < 760;
+  const N = lite ? 9500 : 16000;
+  const rng = mulberry32(55117);
+  const gaussR = () => (rng() + rng() + rng() + rng() - 2) * 0.62;
+  const nStar = Math.round(N * 0.02), nCore = Math.round(N * 0.35), nDust = N - nStar - nCore;
+  const kinds = [];
+  for (let i = 0; i < nCore; i++) kinds.push(0);
+  for (let i = 0; i < nStar; i++) kinds.push(2);
+  for (let i = 0; i < nDust; i++) kinds.push(1);
+  for (let i = N - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; const t = kinds[i]; kinds[i] = kinds[j]; kinds[j] = t; }
+  const aT0 = new Float32Array(N), aU = new Float32Array(N), aThick = new Float32Array(N), aKind = new Float32Array(N);
+  const aSize = new Float32Array(N), aAlpha = new Float32Array(N), aFlow = new Float32Array(N), aSeed = new Float32Array(N);
+  const aTint = new Float32Array(N), aSwirl = new Float32Array(N), aDelay = new Float32Array(N), aTextRole = new Float32Array(N);
+  const aGoldTier = new Float32Array(N), aSpark = new Float32Array(N), aAccent = new Float32Array(N), aRole = new Float32Array(N);
+  const aFloorPos = new Float32Array(N * 3), aTreePos = new Float32Array(N * 3);
+  aTreePos.fill(0);
+  for (let i = 0; i < N; i++) {
+    const kind = kinds[i];
+    aT0[i] = rng();
+    aU[i] = kind === 0 ? clamp(gaussR() * 0.16, -0.5, 0.5) : kind === 1 ? (rng() < 0.5 ? -1 : 1) * (0.25 + 0.75 * Math.pow(rng(), 1.15)) : clamp(gaussR() * 0.3, -0.6, 0.6);
+    aThick[i] = gaussR() * (kind === 0 ? 0.028 : 0.042);
+    aKind[i] = kind;
+    aSize[i] = kind === 0 ? 1.35 + 1.5 * rng() : kind === 1 ? 0.85 + 1.25 * rng() : 8.0 + 6.0 * rng();
+    aAlpha[i] = kind === 0 ? 0.55 + 0.38 * rng() : kind === 1 ? 0.30 + 0.45 * rng() : 0.72 + 0.24 * rng();
+    aFlow[i] = kind === 2 ? 0.010 + 0.012 * rng() : kind === 0 ? 0.002 + 0.003 * rng() : 0.003 + 0.004 * rng();
+    aSeed[i] = rng(); aTint[i] = rng();
+    aSwirl[i] = 0.45 + 0.65 * rng(); aDelay[i] = 0.05 + 0.15 * rng();
+    const rise = kind !== 2 && rng() < 0.24;
+    aTextRole[i] = rise ? 2 : (rng() < 0.22 ? 0 : 1);
+    aRole[i] = aTextRole[i] === 2 ? 2 : (aTextRole[i] === 0 ? 1 : 1);
+    // base tier per role: edge sparks bright champagne/ivory, aura warm gold, floor amber
+    let gr = rng();
+    aGoldTier[i] = rise ? (gr < 0.5 ? 2 : 3) : (aTextRole[i] < 0.5 ? (gr < 0.45 ? 3 : (gr < 0.85 ? 4 : 5)) : (gr < 0.22 ? 3 : (gr < 0.62 ? 4 : 5)));
+    let spark = 0;
+    if (!rise) {
+      if (aTextRole[i] > 0.5) spark = gr < 0.60 ? 1 : (gr < 0.72 ? 2 : 0); else spark = gr < 0.72 ? 1 : (gr < 0.78 ? 2 : 0);
+    }
+    if (spark > 0) aGoldTier[i] = 5;
+    aSpark[i] = spark;
+    aAccent[i] = (!rise && aTextRole[i] > 0.5 && rng() < 0.055) ? (rng() < 0.4 ? 1 : (rng() < 0.5 ? 2 : 3)) : 0;
+    const fa = rng() * TAU, fr = 1.25 + Math.pow(rng(), 0.72) * 4.0;
+    aFloorPos[i * 3] = Math.cos(fa) * fr; aFloorPos[i * 3 + 1] = CFG.FLOOR_Y + 0.05 + 0.10 * rng(); aFloorPos[i * 3 + 2] = Math.sin(fa) * fr;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  geo.setAttribute('aFloorPos', new THREE.BufferAttribute(aFloorPos, 3));
+  const rA = new Float32Array(N * 4), rB = new Float32Array(N * 4), rC = new Float32Array(N * 4), rD = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) { rA[i * 4] = aT0[i]; rA[i * 4 + 1] = aU[i]; rA[i * 4 + 2] = aThick[i]; rA[i * 4 + 3] = aKind[i]; rB[i * 4] = aSize[i]; rB[i * 4 + 1] = aAlpha[i]; rB[i * 4 + 2] = aFlow[i]; rB[i * 4 + 3] = aSeed[i]; rC[i * 4] = aTint[i]; rC[i * 4 + 1] = aSwirl[i]; rC[i * 4 + 2] = aDelay[i]; rC[i * 4 + 3] = aTextRole[i]; rD[i * 4] = aGoldTier[i]; rD[i * 4 + 1] = aSpark[i]; rD[i * 4 + 2] = aAccent[i]; rD[i * 4 + 3] = aRole[i]; }
+  geo.setAttribute('aRibA', new THREE.BufferAttribute(rA, 4)); geo.setAttribute('aRibB', new THREE.BufferAttribute(rB, 4)); geo.setAttribute('aRibC', new THREE.BufferAttribute(rC, 4)); geo.setAttribute('aRibD', new THREE.BufferAttribute(rD, 4));
+  geo.userData = { scatterByLayout: {}, roles: aTextRole, N };
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 24);
+  ribbonGeo = geo;
+  const goldPal = ['#6f431c', '#a86728', '#d08f3b', '#e9b654', '#ffd382', '#fff0c8'].map(c => new THREE.Color(c));
+  const accPal = ['#e4a07a', '#b12b3c', '#1f8f66'].map(c => new THREE.Color(c));
+  ribbonMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, fog: false,
+    uniforms: {
+      uMorph: { value: 0 }, uTreeAngle: { value: 0 }, uDisplayTime: { value: 0 }, uPixScale: { value: 1 }, uTextGain: { value: 1.35 }, uRefDepth: { value: 10.2 },
+      uTextScale: { value: 1 }, uTextYaw: { value: 0 }, uTextTilt: { value: 0 }, uTextDensity: { value: 1 }, uTextPos: { value: new THREE.Vector3(0, 0.46, 0) },
+      uTextHalfRef: { value: new THREE.Vector2(5.1, 1.55) }, uTextZRef: { value: 0.5 },
+      uColCore: { value: new THREE.Color('#ffd18a') }, uColEdge: { value: new THREE.Color('#ffe8c0') }, uColStar: { value: new THREE.Color('#fff2d8') },
+      uGold: { value: goldPal }, uAccent: { value: accPal }
+    },
+    vertexShader: RIBBON_VERT, fragmentShader: PARTICLE_FRAG
+  });
+  ribbonPts = new THREE.Points(geo, ribbonMat);
+  ribbonPts.frustumCulled = false; ribbonPts.name = 'spiralRibbon'; ribbonPts.userData.isPoints = true; ribbonPts.renderOrder = 5;
+  scene.add(ribbonPts);
+  ribbonOccluder = new THREE.Mesh(new THREE.ConeGeometry(1.28, 4.45, 28, 6, true), new THREE.MeshBasicMaterial({ color: 0x000000, colorWrite: false, depthWrite: true, depthTest: true, transparent: true, opacity: 1, side: THREE.DoubleSide }));
+  ribbonOccluder.position.y = -0.005; ribbonOccluder.renderOrder = 4.6; ribbonOccluder.frustumCulled = false; ribbonOccluder.name = 'ribbonOccluder'; scene.add(ribbonOccluder);
+  populateRibbonScatter();
+}
+
+function populateRibbonScatter() {
+  const N = ribbonGeo.userData.N, roles = ribbonGeo.userData.roles;
+  for (const key of ['land', 'port']) {
+    const mask = textRuntime.layouts[key]; if (!mask) continue;
+    const rng = mulberry32(key === 'land' ? 93111 : 93112);
+    const arr = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const role = roles[i];
+      if (role > 1.5) continue;
+      if (role < 0.5) {
+        const q = sampleTextLocal(mask, 1, rng);
+        arr[i * 3] = q.x; arr[i * 3 + 1] = q.y; arr[i * 3 + 2] = q.z * 0.9;
+      } else {
+        const p = rndEdge(mask, rng);
+        const q = localFromPx(mask, p.x + (rng() - 0.5) * 2.2, p.y + (rng() - 0.5) * 2.2);
+        const l = Math.hypot(q.x / (mask.Tw / 2), q.y / (mask.Th / 2)) || 1;
+        const d = 0.012 + 0.075 * Math.pow(rng(), 1.3);
+        arr[i * 3] = q.x + (q.x / (mask.Tw / 2)) / l * d;
+        arr[i * 3 + 1] = q.y + (q.y / (mask.Th / 2)) / l * d;
+        arr[i * 3 + 2] = mask.zThick * (0.18 + rng() * 0.32) + 0.08;
+      }
+    }
+    ribbonGeo.userData.scatterByLayout[key] = arr;
+  }
+}
+
+const ornaments = [];
+let ornamentMeshes = [], capMesh, starGroup, starMesh, starHit, starMat;
+const JEWEL = {
+  radius: { land: 0.55, port: 0.24, mob: 0.20 },
+  ball: { selected: [], active: 28 },
+  stars: [], starGold: null, starSnow: null, goldGeoR: 0.262, snowGeoR: 0.20,
+  targets: { desk: [], mob: [] }, starTargets: { desk: [], mob: [] }
+};
+let jewelMode = 'desk';
+
+function qFromEuler(x, y, z) { return new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z)); }
+function xmasOrnMat(g) {
+  const c = XMAS.orn[g];
+  return new THREE.MeshPhysicalMaterial({ color: c.color, metalness: c.metalness, roughness: c.roughness, clearcoat: c.clearcoat, clearcoatRoughness: c.clearcoatRoughness, envMapIntensity: c.envMapIntensity, emissive: c.emissive, emissiveIntensity: c.emissiveIntensity });
+}
+
+/* ---------- Text-local jewellery layout (reference block: width 10.2, height 3.1) ---------- */
+function makeBallTargets(mode) {
+  const rng = mulberry32(mode === 'desk' ? 6117 : 6118);
+  const out = [];
+  const push = (x, y, z, rad) => out.push({ x, y, z, rad, floatA: 0.022 + rng() * 0.022, floatS: 0.55 + rng() * 0.55, phase: rng() * TAU, spin: (rng() < 0.5 ? -1 : 1) * (0.14 + 0.22 * rng()), tiltA: 0.10 + rng() * 0.12 });
+  const garland = mode === 'desk' ? 12 : 9, span = mode === 'desk' ? 3.72 : 3.5;
+  for (let i = 0; i < garland; i++) {
+    const u = garland === 1 ? 0 : i / (garland - 1), x = lerp(-span, span, u);
+    const sag = 0.27 + 0.10 * (1 - Math.pow(x / span, 2));
+    push(x, -1.55 - sag, (i % 2 ? -1 : 1) * (0.09 + 0.06 * rng()), 0.074 + 0.018 * Math.sin(i * 2.1 + 0.8));
+  }
+  if (mode === 'desk') {
+    [[-4.32, 1.18, -0.08, 0.075], [-4.82, 0.76, 0.12, 0.066], [-4.48, 0.34, -0.16, 0.070],
+     [4.32, 1.18, -0.08, 0.075], [4.82, 0.76, 0.12, 0.066], [4.48, 0.34, -0.16, 0.070],
+     [-5.0, -1.74, 0.68, 0.096], [5.0, -1.74, 0.68, 0.096], [-5.1, -1.92, -0.52, 0.086], [5.1, -1.92, -0.52, 0.086],
+     [-3.85, 0.15, 0.18, 0.056], [3.85, 0.15, 0.18, 0.056], [-2.35, 0.21, -0.22, 0.050], [-2.65, 0.20, 0.16, 0.050],
+     [-4.4, 0.07, 0.32, 0.060], [4.4, 0.07, 0.32, 0.060]].forEach(v => push(v[0], v[1], v[2], v[3]));
+  } else {
+    [[-5.26, 1.06, -0.06, 0.074], [5.26, 1.06, -0.06, 0.074], [-5.20, 0.62, 0.10, 0.064], [5.20, 0.62, 0.10, 0.064],
+     [-4.98, -1.74, 0.62, 0.096], [4.98, -1.74, 0.62, 0.096], [-4.96, -1.92, -0.50, 0.086], [4.96, -1.92, -0.50, 0.086],
+     [-3.68, 0.15, 0.16, 0.056], [-4.15, 0.16, 0.18, 0.054], [-5.22, 0.08, -0.18, 0.050]].forEach(v => push(v[0], v[1], v[2], v[3]));
+  }
+  return out;
+}
+function makeStarTargets(mode) {
+  const rng = mulberry32(mode === 'desk' ? 7117 : 7118);
+  const mk = (kind, x, y, z, rad) => ({ kind, x, y, z, rad, floatA: 0.018 + rng() * 0.02, floatS: 0.45 + rng() * 0.45, phase: rng() * TAU, spin: (rng() < 0.5 ? -1 : 1) * (0.18 + 0.22 * rng()) });
+  if (mode === 'desk') return [mk(0, -4.15, -1.90, 0.16, 0.158), mk(0, 4.15, -1.90, 0.16, 0.158), mk(0, -4.92, 0.52, 0.18, 0.132), mk(0, 4.92, 0.52, 0.18, 0.132), mk(0, 0, -2.28, 0.22, 0.128),
+    mk(1, -4.62, 1.32, -0.12, 0.132), mk(1, 4.62, 1.32, -0.12, 0.132), mk(1, -5.0, -0.20, 0.14, 0.118), mk(1, 5.0, -0.20, 0.14, 0.118), mk(1, 0, 1.50, -0.12, 0.116)];
+  return [mk(0, -4.15, -1.90, 0.10, 0.165), mk(0, 4.15, -1.90, 0.10, 0.165), mk(0, -4.90, 0.52, 0.13, 0.140), mk(0, 4.90, 0.52, 0.13, 0.140),
+    mk(1, -4.62, 1.32, -0.08, 0.136), mk(1, 4.62, 1.32, -0.08, 0.136), mk(1, 5.02, 0.12, -0.06, 0.116)];
+}
+function makeSnowStarGeometry() {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 12; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 6, r = i % 2 === 0 ? 0.20 : 0.066;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.016, bevelSize: 0.012, bevelSegments: 2, steps: 1, curveSegments: 2 });
+  geo.translate(0, 0, -0.0275); geo.computeBoundingSphere(); return geo;
+}
+
+function setupJewelry() {
+  JEWEL.targets.desk = makeBallTargets('desk'); JEWEL.targets.mob = makeBallTargets('mob');
+  JEWEL.starTargets.desk = makeStarTargets('desk'); JEWEL.starTargets.mob = makeStarTargets('mob');
+  // Pick 8 baubles from each glass family (round-robin so every chain segment stays mixed)
+  const rng = mulberry32(55117);
+  const pools = [0, 1, 2, 3].map(g => ornaments.filter(o => o.g === g && o.radius >= 0.050 && o.radius <= 0.116).map(o => o).sort(() => 0.5 - rng()));
+  const chosen = [];
+  for (let k = 0; k < 8; k++) for (let g = 0; g < 4; g++) if (pools[g][k]) chosen.push(pools[g][k]);
+  chosen.slice(0, 30).forEach((o, i) => { o.jewelSlot = i; o.jewelDelay = rng(); });
+  JEWEL.ball.selected = chosen.slice(0, 30);
+  // Small metal stars and snow stars (6 + 5 on desktop, 7 total on mobile)
+  const starRng = mulberry32(33411);
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: '#efc37c', metalness: 1.0, roughness: 0.17, clearcoat: 0.35, clearcoatRoughness: 0.1, envMapIntensity: 2.2, emissive: '#3a2207', emissiveIntensity: 0.28 });
+  const snowMat = new THREE.MeshPhysicalMaterial({ color: '#eadfc8', metalness: 1.0, roughness: 0.19, clearcoat: 0.4, clearcoatRoughness: 0.12, envMapIntensity: 2.3, emissive: '#241a0c', emissiveIntensity: 0.16 });
+  JEWEL.starGold = new THREE.InstancedMesh(makeStarGeometry(), goldMat, 6); JEWEL.starGold.name = 'textStarGold'; JEWEL.starGold.frustumCulled = false; JEWEL.starGold.renderOrder = 3; JEWEL.starGold.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(JEWEL.starGold);
+  JEWEL.starSnow = new THREE.InstancedMesh(makeSnowStarGeometry(), snowMat, 5); JEWEL.starSnow.name = 'textStarSnow'; JEWEL.starSnow.frustumCulled = false; JEWEL.starSnow.renderOrder = 3; JEWEL.starSnow.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(JEWEL.starSnow);
+  for (let i = 0; i < 6; i++) {
+    const y = lerp(-1.35, 1.62, (i + 0.35 + 0.3 * starRng()) / 6.3), ang = starRng() * TAU, R = Math.max(0.22, themeRadiusAt(y) * 0.88);
+    JEWEL.stars.push({ kind: 0, idx: i, treePos: new THREE.Vector3(Math.cos(ang) * R, y, Math.sin(ang) * R), treeQuat: qFromEuler(gauss(starRng) * 0.5, starRng() * TAU, gauss(starRng) * 0.5), treeScale: 0.34 + 0.06 * starRng(), delay: starRng() });
+  }
+  for (let i = 0; i < 5; i++) {
+    const y = lerp(-1.45, 1.55, (i + 0.3 + 0.35 * starRng()) / 5.25), ang = starRng() * TAU, R = Math.max(0.22, themeRadiusAt(y) * 0.86);
+    JEWEL.stars.push({ kind: 1, idx: i, treePos: new THREE.Vector3(Math.cos(ang) * R, y, Math.sin(ang) * R), treeQuat: qFromEuler(gauss(starRng) * 0.5, starRng() * TAU, gauss(starRng) * 0.5), treeScale: 0.42 + 0.08 * starRng(), delay: starRng() });
+  }
+  JEWEL.stars.forEach(s => { s.treeQuat.copy(s.treeQuat); });
+  // one soft warm fill so the floating jewels keep crisp specular edges over the dark lettering
+  const fill = new THREE.PointLight(0xffd7a2, 0.38, 9.0, 2.0); fill.position.set(0.0, 0.5, 4.6); fill.name = 'jewelryFill'; scene.add(fill);
+  JEWEL.fill = fill;
+}
+
+function buildOrnaments() {
+  const rng = mulberry32(88231);
+  const sphereGeo = new THREE.SphereGeometry(1, 26, 18);
+  const capMat = new THREE.MeshPhysicalMaterial({ color: '#d9b065', metalness: 1.0, roughness: 0.24, clearcoat: 0.4, envMapIntensity: 0.9 });
+  const capGeo = new THREE.CylinderGeometry(0.38, 0.46, 0.34, 10, 1);
+  for (let g = 0; g < 4; g++) {
+    const mesh = new THREE.InstancedMesh(sphereGeo, xmasOrnMat(g), CFG.ORN_PER_GROUP);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.frustumCulled = false; mesh.renderOrder = 2; mesh.name = 'baubles_' + g;
+    scene.add(mesh); ornamentMeshes.push(mesh);
+  }
+  capMesh = new THREE.InstancedMesh(capGeo, capMat, CFG.ORNAMENTS);
+  capMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); capMesh.frustumCulled = false; capMesh.renderOrder = 2; capMesh.name = 'baubleCaps'; scene.add(capMesh);
+  const mkTreePos = (radius) => {
+    for (let tries = 0; tries < 40; tries++) {
+      const y = lerp(-2.02, 1.92, rng()), R = themeRadiusAt(y);
+      if (R < radius * 1.15) continue;
+      if (radius > R * 0.46 && y > -0.3) continue;
+      const rr = R * lerp(0.73, 1.0, rng()), ang = rng() * TAU;
+      return new THREE.Vector3(Math.cos(ang) * Math.max(rr, radius * 1.08), y, Math.sin(ang) * Math.max(rr, radius * 1.08));
+    }
+    const ang = rng() * TAU, R = themeRadiusAt(-1.3);
+    return new THREE.Vector3(Math.cos(ang) * R * 0.85, -1.3, Math.sin(ang) * R * 0.85);
+  };
+  for (let g = 0; g < 4; g++) {
+    for (let k = 0; k < CFG.ORN_PER_GROUP; k++) {
+      const idx = g * CFG.ORN_PER_GROUP + k, gs = CFG.ORN_GROUPS[g];
+      let radius;
+      if (k < gs.small) radius = (0.055 + 0.033 * rng()) * 0.82;
+      else if (k < gs.small + gs.medium) radius = (0.096 + 0.04 * rng()) * 0.82;
+      else radius = (0.146 + 0.038 * rng()) * 0.82;
+      ornaments.push({
+        idx, g, k, radius, delay: rng(), swirl: (rng() < 0.5 ? -1 : 1) * (0.42 + 0.58 * rng()),
+        pos: mkTreePos(radius), quat: qFromEuler(gauss(rng) * 0.8, rng() * TAU, gauss(rng) * 0.8),
+        rho: 0.24 + 0.76 * Math.pow(rng(), 0.85), ang: rng() * TAU, y: lerp(-1.85, 2.05, rng()),
+        speed: (0.045 + 0.065 * rng()) * (rng() < 0.74 ? 1 : -1), bobAmp: 0.05 + 0.075 * rng(), bobPhase: rng() * TAU,
+        scatterQuat: qFromEuler(gauss(rng) * 0.55, rng() * TAU, gauss(rng) * 0.55), jewelSlot: -1, jewelDelay: 0
+      });
+    }
+  }
+  setupJewelry();
+}
+
+const _oV1 = new THREE.Vector3(), _oV2 = new THREE.Vector3(), _oV3 = new THREE.Vector3(), _oV4 = new THREE.Vector3();
+const _oM = new THREE.Matrix4(), _oQ1 = new THREE.Quaternion(), _oQ2 = new THREE.Quaternion(), _oQ3 = new THREE.Quaternion(), _oQ4 = new THREE.Quaternion(), _oQ5 = new THREE.Quaternion();
+const _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0);
+function currentJewelMode() { return (window.innerWidth < 640 || (window.innerWidth / window.innerHeight) < 0.82) ? 'mob' : 'desk'; }
+// Transform a reference-block coordinate into the same Y-billboarded frame the lettering uses.
+function textCoordWorld(x, y, z, out) {
+  const sx = textRuntime.tw / 10.2, sy = (textRuntime.th * 0.5 + 0.38) / 1.92;
+  const lx = x * sx, ly = y * sy, lz = z * sx;
+  const cyw = Math.cos(textRuntime.yaw), syw = Math.sin(textRuntime.yaw);
+  const qx = lx * cyw + lz * syw, qz = -lx * syw + lz * cyw;
+  const ct = Math.cos(textRuntime.tilt), st = Math.sin(textRuntime.tilt);
+  return out.set(qx, ly * ct - qz * st + textRuntime.cy, ly * st + qz * ct);
+}
+function textQuatWorld(out, spinPhase, t) {
+  _oQ4.setFromAxisAngle(_AY, textRuntime.yaw);
+  _oQ5.setFromAxisAngle(_AX, textRuntime.tilt).multiply(_oQ4);
+  _oQ4.setFromEuler(new THREE.Euler(0.18 * Math.sin(t * 0.31 + spinPhase), spinPhase + t * 0.24, 0.12 * Math.sin(t * 0.27 + spinPhase * 1.7)));
+  return out.copy(_oQ5).multiply(_oQ4);
+}
+
+function updateOrnaments(morph, treeAngle, scatterTime) {
+  const t = S.displayTime;
+  const mode = currentJewelMode(); if (mode !== jewelMode) jewelMode = mode;
+  const tMode = mode === 'mob' ? 'mob' : 'desk';
+  const bTargets = JEWEL.targets[tMode], sTargets = JEWEL.starTargets[tMode];
+  JEWEL.ball.active = bTargets.length;
+  _oQ1.setFromAxisAngle(_AY, treeAngle);
+  const bgRx = (window.innerWidth / window.innerHeight < 0.95) ? 4.8 : 7.8;
+  for (let oi = 0; oi < ornaments.length; oi++) {
+    const o = ornaments[oi];
+    const slot = o.jewelSlot;
+    if (slot >= 0 && slot < bTargets.length) {
+      const tg = bTargets[slot];
+      const p = smoothstep(0.08 + o.jewelDelay * 0.10, 0.92, morph);
+      // tree pose
+      _oV1.copy(o.pos).applyAxisAngle(_AY, treeAngle);
+      _oQ2.copy(_oQ1).multiply(o.quat);
+      // floating jewellery pose
+      const fl = tg.floatA * Math.sin(t * tg.floatS + tg.phase);
+      textCoordWorld(tg.x + 0.018 * Math.sin(t * 0.42 + tg.phase * 1.4), tg.y + fl, tg.z, _oV3);
+      textQuatWorld(_oQ3, tg.phase, t);
+      _oV4.copy(_oV1).lerp(_oV3, p);
+      _oQ2.slerp(_oQ3, p);
+      const sy = ((textRuntime.th * 0.5 + 0.38) / 1.92) * 0.91;
+      const sc = lerp(o.radius, tg.rad * sy, p);
+      _oM.compose(_oV4, _oQ2, new THREE.Vector3(sc, sc, sc));
+      ornamentMeshes[o.g].setMatrixAt(o.k, _oM);
+      _oV2.set(0, o.radius * 0.99, 0).applyQuaternion(_oQ2).add(_oV4); _oV2.sub(_oV4).multiplyScalar(sc / Math.max(1e-5, o.radius)); _oV2.add(_oV4);
+      _oM.compose(_oV2, _oQ2, new THREE.Vector3(sc, sc, sc)); capMesh.setMatrixAt(oi, _oM);
+    } else {
+      // everything else drifts far behind the lettering as quiet metal bokeh
+      const p = smoothstep(0.04, 0.80, morph);
+      _oV1.copy(o.pos).applyAxisAngle(_AY, treeAngle); _oQ2.copy(_oQ1).multiply(o.quat);
+      const a = o.ang + o.speed * scatterTime * 0.55;
+      _oV2.set(Math.cos(a) * o.rho * bgRx, o.y + o.bobAmp * Math.sin(scatterTime * 0.5 + o.bobPhase), -3.3 - 1.15 * o.rho);
+      _oQ3.setFromAxisAngle(_AY, a).multiply(o.scatterQuat);
+      _oV4.copy(_oV1).lerp(_oV2, p);
+      _oQ2.slerp(_oQ3, p);
+      const sc = o.radius * (1 - 0.22 * p);
+      _oM.compose(_oV4, _oQ2, new THREE.Vector3(sc, sc, sc));
+      ornamentMeshes[o.g].setMatrixAt(o.k, _oM);
+      _oV2.set(0, o.radius * 0.99, 0).applyQuaternion(_oQ2).add(_oV4);
+      _oM.compose(_oV2, _oQ2, new THREE.Vector3(sc, sc, sc)); capMesh.setMatrixAt(oi, _oM);
+    }
+  }
+  for (let g = 0; g < 4; g++) ornamentMeshes[g].instanceMatrix.needsUpdate = true;
+  capMesh.instanceMatrix.needsUpdate = true;
+
+  // -------- small metal stars and snow stars
+  const sy = ((textRuntime.th * 0.5 + 0.38) / 1.92) * 0.91, sx = textRuntime.tw / 10.2;
+  for (let si = 0; si < JEWEL.stars.length; si++) {
+    const st = JEWEL.stars[si];
+    const mesh = st.kind === 0 ? JEWEL.starGold : JEWEL.starSnow;
+    const active = si < sTargets.length;
+    _oV1.copy(st.treePos).applyAxisAngle(_AY, treeAngle);
+    _oQ2.copy(_oQ1).multiply(st.treeQuat);
+    let p, scale;
+    if (active) {
+      const tg = sTargets[si];
+      p = smoothstep(0.06 + st.delay * 0.10, 0.92, morph);
+      textCoordWorld(tg.x, tg.y + tg.floatA * Math.sin(t * tg.floatS + tg.phase), tg.z, _oV3);
+      textQuatWorld(_oQ3, tg.phase, t);
+      scale = lerp(st.treeScale, tg.rad * (st.kind === 0 ? sy / JEWEL.goldGeoR : sy / JEWEL.snowGeoR), p);
+      // gold stars keep their 5-point silhouette readable; snow stars spin gently about their own axis
+      if (st.kind === 1) { const spin = _oQ4.setFromAxisAngle(new THREE.Vector3(0, 0, 1), t * 0.18 * (si % 2 ? 1 : -1)); _oQ3.multiply(spin); }
+    } else {
+      p = smoothstep(0.05, 0.80, morph);
+      const a = st.delay * TAU + t * 0.05 * (si % 2 ? 1 : -1);
+      _oV3.set(Math.cos(a) * bgRx * 0.95, st.treePos.y + 0.4 * Math.sin(t * 0.3 + si), -3.6 - 0.7 * (si % 3));
+      _oQ3.setFromAxisAngle(_AY, a).multiply(st.treeQuat);
+      scale = st.treeScale * (1 - 0.18 * p);
+    }
+    _oV4.copy(_oV1).lerp(_oV3, p); _oQ2.slerp(_oQ3, p);
+    _oM.compose(_oV4, _oQ2, _oV2.setScalar(Math.max(1e-4, scale)));
+    mesh.setMatrixAt(st.idx, _oM);
+  }
+  if (JEWEL.starGold) JEWEL.starGold.instanceMatrix.needsUpdate = true;
+  if (JEWEL.starSnow) JEWEL.starSnow.instanceMatrix.needsUpdate = true;
+}
+
+function makeStarGeometry() {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + Math.PI + i * Math.PI / 5, r = i % 2 === 0 ? 0.39 : 0.168;
+    const x = Math.cos(a) * r, y = Math.sin(a) * r;
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.032, bevelSize: 0.028, bevelSegments: 3, steps: 1, curveSegments: 3 });
+  geo.translate(0, 0, -0.07); geo.scale(0.672, 0.672, 0.86); geo.computeBoundingSphere();
+  return geo;
+}
+
+let starBaseEmissive = 0.34;
+function setupStar() {
+  starGroup = new THREE.Group(); starGroup.name = 'topper'; starGroup.position.set(0, CFG.STAR_Y, 0); scene.add(starGroup);
+  starMat = new THREE.MeshPhysicalMaterial({ color: '#f4d596', emissive: '#ffbd62', emissiveIntensity: 0.36, metalness: 0.90, roughness: 0.27, clearcoat: 0.30, clearcoatRoughness: 0.20, envMapIntensity: 0.40 });
+  starMat.onBeforeCompile = (shader) => {
+    const clampCode = '\n\tgl_FragColor.rgb = min( gl_FragColor.rgb, vec3( 1.04 ) );\n';
+    const fs = shader.fragmentShader;
+    if (fs.indexOf('#include <opaque_fragment>') !== -1) shader.fragmentShader = fs.replace('#include <opaque_fragment>', '#include <opaque_fragment>' + clampCode);
+    else if (fs.indexOf('#include <tonemapping_fragment>') !== -1) shader.fragmentShader = fs.replace('#include <tonemapping_fragment>', clampCode + '#include <tonemapping_fragment>');
+  };
+  starMesh = new THREE.Mesh(makeStarGeometry(), starMat); starMesh.frustumCulled = false; starMesh.name = 'starMesh'; starGroup.add(starMesh);
+  starHit = new THREE.Mesh(new THREE.SphereGeometry(0.64, 14, 10), new THREE.MeshBasicMaterial({ visible: false, depthWrite: false, transparent: true, opacity: 0 }));
+  starHit.name = 'starHit'; starHit.visible = false; starGroup.add(starHit);
+}
+
+function updateStarOnly(displayTime, starGlow) {
+  starGroup.position.y = CFG.STAR_Y + Math.sin(displayTime * 0.7) * 0.028;
+  starGroup.rotation.y = displayTime * (REDUCED_MOTION ? 0.08 : 0.22);
+  starGroup.rotation.z = Math.sin(displayTime * 0.5) * 0.014;
+  starMat.emissiveIntensity = starBaseEmissive * starGlow * (0.96 + 0.04 * Math.sin(displayTime * 2.1));
+  const light = scene.userData.starLight;
+  light.color.set('#ffae42'); light.intensity = 0.26 * starGlow;
+  // Keep the topper in view while the particles spell the greeting: it simply recedes with its glow.
+  const sc = lerp(1.0, 0.52, smoothstep(0.15, 0.9, S.morph));
+  starMesh.scale.setScalar(sc);
+  starGroup.position.y = CFG.STAR_Y + Math.sin(displayTime * 0.7) * 0.028 + 0.02 * S.morph;
+  starMesh.visible = S.morph < 0.995;
+}
+
+/* ============================================================
+   9. Fonts, glyph layouts, responsive text sizing
+   ============================================================ */
+async function loadFonts() {
+  if (!document.fonts || !document.fonts.load) return;
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  try {
+    await Promise.race([
+      Promise.all([
+        document.fonts.load('400 80px "Great Vibes"'),
+        document.fonts.load('600 80px "Cormorant Garamond"'),
+        document.fonts.load('500 80px "Cormorant Garamond"'),
+        document.fonts.load('500 80px "Playfair Display"'),
+        document.fonts.load('600 80px "Manrope"')
+      ]).then(() => document.fonts.ready),
+      wait(3200)
+    ]);
+  } catch (e) { /* the canvas fallback serif still produces a readable mask */ }
+}
+
+async function initTextLayouts() {
+  await loadFonts();
+  for (const key of ['land', 'port']) {
+    const mask = buildTextMask(key);
+    textRuntime.layouts[key] = mask;
+  }
+  populateTreeScatter();
+  populateRibbonScatter();
+  textRuntime.ready = true;
+  updateTextMetricsSnapshot();
+  applyTextLayout(true);
+}
+
+function updateTextMetricsSnapshot() {
+  const o = {};
+  for (const key of ['land', 'port']) {
+    const m = textRuntime.layouts[key]; if (!m) continue;
+    const lbox = b => b ? { width: +(b.w * m.sx).toFixed(3), height: +(b.h * m.sy).toFixed(3), centerX: +(((b.x + b.w / 2) - m.cx) * m.sx).toFixed(3), centerY: +(-((b.y + b.h / 2) - m.cy) * m.sy).toFixed(3), pctOfInkWidth: +(b.w / m.bbox.w * 100).toFixed(1) } : null;
+    o[key] = { W: m.W, H: m.H, bbox: m.bbox, aspectPx: +m.aspectPx.toFixed(3), Tw: m.Tw, Th: +m.Th.toFixed(3), font1: m.fontFamily, font2: m.fontFamily, fontStack1: m.fontStack, fontStack2: m.fontStack, trackingEm: m.trackingEm, line2Ratio: m.ratio, customC: m.customC, inkPixels: m.inkPx, coverage: +m.coverage.toFixed(4), edgePixels: m.edge.length / 2, stretchY: +m.stretchY.toFixed(3), fontS1: +m.fontS1.toFixed(1), fontS2: +m.fontS2.toFixed(1), inkAspectWorld: +(m.Tw / m.Th).toFixed(3), line1: lbox(m.lineBBoxes.line1), line2: lbox(m.lineBBoxes.line2) };
+  }
+  textRuntime.metrics = o;
+}
+
+function currentLayoutKey() { return (window.innerWidth / window.innerHeight) < 0.95 ? 'port' : 'land'; }
+
+function setGeometryScatterArray(geo, arr) {
+  let attr = geo.getAttribute('aScatterPos');
+  if (!attr) { attr = new THREE.BufferAttribute(arr, 3); geo.setAttribute('aScatterPos', attr); }
+  else { attr.array = arr; attr.needsUpdate = true; }
+}
+function applyTextLayout(force = false) {
+  if (!textRuntime.ready) return;
+  const key = currentLayoutKey();
+  const mask = textRuntime.layouts[key];
+  const changed = key !== textRuntime.key || force;
+  textRuntime.key = key;
+  if (changed || !pGeo.getAttribute('aScatterPos')) {
+    setGeometryScatterArray(pGeo, pGeo.userData.scatterByLayout[key]);
+    setGeometryScatterArray(ribbonGeo, ribbonGeo.userData.scatterByLayout[key]);
+  }
+  updateTextDims();
+}
+
+function updateTextDims() {
+  if (!textRuntime.ready) return;
+  const mask = textRuntime.layouts[textRuntime.key];
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const dist = Math.max(6, camera.position.distanceTo(controls.target));
+  const halfW = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect;
+  let tw;
+  if (textRuntime.key === 'land') tw = clamp(1.40 * halfW, 5.2, 8.35);
+  else tw = clamp(1.54 * halfW, 2.50, 2.98);
+  const th = tw * (mask.Th / mask.Tw);
+  textRuntime.tw = tw; textRuntime.th = th; textRuntime.cy = mask.cyWorld;
+  const scale = tw / mask.Tw, cx = (window.innerWidth - window.innerHeight * aspect) / 2;
+  for (const mat of [pMat, ribbonMat]) {
+    if (!mat) continue;
+    mat.uniforms.uTextScale.value = scale;
+    mat.uniforms.uTextDensity.value = textRuntime.key === 'port' ? 0.60 : 0.94;
+    mat.uniforms.uTextGain.value = textRuntime.key === 'port' ? 1.55 : 1.35;
+    mat.uniforms.uTextHalfRef.value.set(mask.Tw / 2, mask.Th / 2);
+    mat.uniforms.uTextZRef.value = mask.zThick * 0.52;
+    mat.uniforms.uTextPos.value.set(0, textRuntime.cy, 0);
+  }
+}
+
+/* ============================================================
+   10. State machine, camera behaviour and per-frame visuals
+   ============================================================ */
+let cameraIdleUntil = 0, userInteracting = false, cameraAzRef = 0;
+const _spherical = new THREE.Spherical();
+const _camOffset = new THREE.Vector3();
+
+function cameraPose(immediate = true) {
+  const portrait = window.innerWidth / window.innerHeight < 0.95;
+  const dist = portrait ? 11.4 : 10.2;
+  const polar = THREE.MathUtils.degToRad(portrait ? 80 : 78);
+  controls.target.set(0, 0.25, 0);
+  camera.position.set(0, controls.target.y + Math.cos(polar) * dist, Math.sin(polar) * dist);
+  camera.lookAt(controls.target);
+  controls.update();
+}
+
+function initState() {
+  S.state = 'TREE'; S.phaseT = 0; S.morph = 0; S.treeAngle = 0; S.scatterTime = 0; S.displayTime = 0;
+  S.auto = true; S.clean = false; S.paused = false; S.loopPaused = false; S.scatterOutAt = 0;
+}
+let textStateAt = 0;
+function beginScatterInternal() {
+  if (S.state === 'SCATTER_OUT' || S.state === 'TEXT_HOLD') return;
+  S.state = 'SCATTER_OUT'; S.phaseT = 0; S.scatterOutAt = performance.now();
+  clearTimeout(hintTimer); DOM.hint.classList.add('gone');
+  updateDock();
+}
+function beginRegroupInternal() {
+  if (S.state === 'REGROUP') return;
+  if (S.state === 'TREE' && S.morph <= 0.001) return;
+  S.state = 'REGROUP'; S.phaseT = 0; updateDock();
+}
+function onScatterComplete() { S.morph = 1; S.state = 'TEXT_HOLD'; S.phaseT = 0; textStateAt = performance.now(); updateDock(); }
+function finishRegroup() { S.morph = 0; S.state = 'TREE'; S.phaseT = 0; updateDock(); }
+function updateState(dt) {
+  if (S.state === 'TREE') {
+    S.morph = 0;
+    if (S.auto) { S.phaseT += dt; if (S.phaseT >= CFG.TREE_HOLD) beginScatterInternal(); }
+  } else if (S.state === 'SCATTER_OUT') {
+    S.morph = clamp(S.morph + dt / CFG.SCATTER, 0, 1);
+    if (S.morph >= 1) onScatterComplete();
+  } else if (S.state === 'TEXT_HOLD') {
+    S.morph = 1;
+    if (S.auto) { S.phaseT += dt; if (S.phaseT >= CFG.TEXT_HOLD) beginRegroupInternal(); }
+  } else if (S.state === 'REGROUP') {
+    S.morph = clamp(S.morph - dt / CFG.REGROUP, 0, 1);
+    if (S.morph <= 0) finishRegroup();
+  }
+}
+
+function shortAngle(a) { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; }
+function updateCameraControls(dt) {
+  const now = performance.now();
+  const inText = (S.state === 'SCATTER_OUT' || S.state === 'TEXT_HOLD');
+  if (inText) {
+    controls.autoRotate = false;
+    if (userInteracting || now < cameraIdleUntil) return;
+    _camOffset.copy(camera.position).sub(controls.target);
+    _spherical.setFromVector3(_camOffset);
+    const portrait = window.innerWidth / window.innerHeight < 0.95;
+    const restPolar = THREE.MathUtils.degToRad(portrait ? 80 : 78);
+    const sway = Math.sin(S.displayTime * 0.26) * THREE.MathUtils.degToRad(7.2) * smoothstep(0.55, 1.0, S.morph);
+    // ease the azimuth back to face-on (shortest path), while keeping the distance the visitor chose
+    const k = 1 - Math.exp(-dt * 1.12);
+    let az = _spherical.theta;
+    az += shortAngle(sway - az) * k;
+    let polar = _spherical.theta; // placeholder updated below
+    polar = _spherical.phi + (clamp(restPolar, THREE.MathUtils.degToRad(60), THREE.MathUtils.degToRad(84)) - _spherical.phi) * k * 0.62;
+    const r = _spherical.radius;
+    camera.position.set(
+      controls.target.x + r * Math.sin(polar) * Math.sin(az),
+      controls.target.y + r * Math.cos(polar),
+      controls.target.z + r * Math.sin(polar) * Math.cos(az)
+    );
+    camera.lookAt(controls.target);
+    controls.update();
+  } else {
+    // TREE and REGROUP: the slow automatic orbit resumes; Play/Pause never stops ambient camera motion
+    controls.autoRotate = !document.body.classList.contains('clean-view') || true;
+    controls.autoRotateSpeed = REDUCED_MOTION ? 0.12 : 0.42;
+  }
+}
+
+let updateDock; // assigned below (UI section), called from state transitions
+let hintTimer = 0;
+
+function updateVisuals(dt) {
+  S.displayTime += dt; S.scatterTime += dt;
+  if (!REDUCED_MOTION) { S.treeAngle += dt * (TAU / 25); if (S.treeAngle > TAU) S.treeAngle -= TAU; }
+  S.scatterBlend = S.morph;
+  S.scatterCoverage = smoothstep(0.12, 1.0, S.morph);
+  const m = S.morph;
+  const yaw = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  const polar = Math.acos(clamp((camera.position.y - controls.target.y) / Math.max(1e-4, camera.position.distanceTo(controls.target)), -1, 1));
+  textRuntime.yaw = yaw;
+  textRuntime.tilt = -clamp((Math.PI / 2 - polar) * 0.24, -0.14, 0.12);
+  for (const mat of [pMat, ribbonMat]) {
+    if (!mat) continue;
+    mat.uniforms.uMorph.value = m;
+    mat.uniforms.uTreeAngle.value = S.treeAngle;
+    mat.uniforms.uDisplayTime.value = S.displayTime;
+    mat.uniforms.uTextYaw.value = textRuntime.yaw;
+    mat.uniforms.uTextTilt.value = textRuntime.tilt;
+    if (mat.uniforms.uPixScale) mat.uniforms.uPixScale.value = S.pixScale || 1;
+  }
+  if (bgUniforms && bgUniforms.uTime) bgUniforms.uTime.value = S.displayTime;
+  if (ribbonOccluder) { const occ = 1 - smoothstep(0.0, 0.20, m); ribbonOccluder.visible = occ > 0.02; ribbonOccluder.scale.set(Math.max(0.001, occ), 1, Math.max(0.001, occ)); }
+  floorUniforms.uTime.value = S.displayTime;
+  floorUniforms.uTextDim.value = 1 - 0.14 * smoothstep(0.25, 1.0, m);
+  snowUniforms.uTime.value = S.displayTime;
+  updateOrnaments(m, S.treeAngle, S.scatterTime);
+  updateStarOnly(S.displayTime, 1 - 0.35 * smoothstep(0.2, 1.0, m));
+}
+
+/* ============================================================
+   11. Interface, clean view, input & debug hooks
+   ============================================================ */
+updateDock = function () {
+  const inTree = S.state === 'TREE';
+  const scatterMode = inTree || S.state === 'REGROUP';
+  const sLabel = scatterMode ? 'Scatter' : 'Gather';
+  DOM.lblScatterFull.textContent = sLabel; DOM.lblScatterShort.textContent = sLabel;
+  DOM.icScatter.innerHTML = scatterMode ? ICONS.scatter : ICONS.gather;
+  DOM.btnScatter.classList.toggle('active', !inTree);
+  DOM.btnScatter.setAttribute('aria-label', scatterMode ? 'Scatter the tree into a particle Merry Christmas' : 'Gather the particles back into the tree');
+  DOM.btnScatter.setAttribute('aria-pressed', String(!inTree));
+  const playMode = S.auto;
+  const pLabel = playMode ? 'Pause' : 'Play';
+  DOM.lblPlayFull.textContent = pLabel; DOM.lblPlayShort.textContent = pLabel;
+  DOM.icPlay.innerHTML = playMode ? ICONS.pause : ICONS.play;
+  DOM.btnPlay.classList.toggle('active', !playMode);
+  DOM.btnPlay.setAttribute('aria-label', playMode ? 'Pause the automatic loop' : 'Play the automatic loop');
+  DOM.btnPlay.setAttribute('aria-pressed', String(!playMode));
+  DOM.btnClean.classList.toggle('active', !!S.clean);
+  DOM.btnClean.setAttribute('aria-pressed', String(!!S.clean));
+};
+
+function toast(msg, ms = 2800) {
+  if (!DOM.toasts) return;
+  const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg; DOM.toasts.appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 430); }, ms);
+}
+
+function setAuto(v) {
+  S.auto = !!v;
+  updateDock();
+  if (S.auto && S.state === 'TREE' && S.phaseT >= CFG.TREE_HOLD) beginScatterInternal();
+}
+function toggleScatter() {
+  if (S.state === 'TREE' || S.state === 'REGROUP') beginScatterInternal();
+  else beginRegroupInternal();
+}
+let fullscreenLabel = 'Fullscreen';
+function updateFullButton() {
+  const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const label = fs ? 'Exit' : 'Fullscreen';
+  DOM.lblFullFull.textContent = label;
+  DOM.lblFullShort.textContent = fs ? 'Exit' : 'Full';
+  DOM.btnFull.setAttribute('aria-label', fs ? 'Exit fullscreen preview' : 'Enter fullscreen preview');
+}
+function toggleFullscreen() {
+  const el = document.documentElement;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  if (fsEl) { const p = (document.exitFullscreen || document.webkitExitFullscreen); if (p) { try { const r = p.call(document); if (r && r.catch) r.catch(() => {}); } catch (e) {} } return; }
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) { toast('Fullscreen is not supported in this browser'); return; }
+  try { const r = req.call(el); if (r && r.catch) r.catch(() => toast('Fullscreen is not available in this preview')); } catch (e) { toast('Fullscreen is not available in this preview'); }
+}
+
+/* ---------- Clean View ---------- */
+const CLEAN_INTRO_MS = 2500;       // first-run capsule/tip prompt
+const CLEAN_REVEAL_HIDE_MS = 900;  // + fade/visibility delay = about 1.2s fully hidden
+const CLEAN_TIP_MS = 2500;
+let cleanPrevFocus = null, cleanTipTimer = 0, cleanPopShowTimer = 0, cleanPopTimer = 0, cleanCursorTimer = 0, cleanRevealTimer = 0, cleanIntroUntil = 0;
+const cleanLastPtr = { x: -9999, y: -9999 };
+function cleanTipText() { const touch = IS_COARSE || window.innerWidth < 760 || !matchMedia('(hover: hover)').matches; return touch ? 'Tap the top-right corner to bring the interface back' : 'Move the pointer to the top-right corner — or press H — to bring the interface back'; }
+function showCleanTip(text, ms = CLEAN_TIP_MS) {
+  if (!DOM.cleanTip) return; clearTimeout(cleanTipTimer);
+  DOM.cleanTip.textContent = text || cleanTipText(); DOM.cleanTip.classList.add('show');
+  cleanTipTimer = setTimeout(() => { DOM.cleanTip.classList.remove('show'); cleanTipTimer = 0; }, ms);
+}
+function hideCleanTip() { clearTimeout(cleanTipTimer); cleanTipTimer = 0; DOM.cleanTip.classList.remove('show'); }
+function setRevealAccess(show) {
+  const b = DOM.uiRevealBtn; if (!b) return;
+  b.disabled = !show; b.tabIndex = show ? 0 : -1; b.setAttribute('aria-hidden', show ? 'false' : 'true');
+  if (!show && document.activeElement === b) { try { b.blur(); } catch (e) {} }
+}
+function clearCleanPopTimers() { clearTimeout(cleanPopShowTimer); clearTimeout(cleanPopTimer); cleanPopShowTimer = 0; cleanPopTimer = 0; }
+function stopCleanPop() {
+  clearCleanPopTimers(); document.body.classList.remove('clean-pop');
+  if (!document.body.classList.contains('clean-reveal')) setRevealAccess(false);
+}
+function startCleanIntro() {
+  clearCleanPopTimers();
+  clearTimeout(cleanRevealTimer); cleanRevealTimer = 0;
+  document.body.classList.remove('clean-reveal', 'clean-pop');
+  setRevealAccess(false);
+  cleanIntroUntil = performance.now() + CLEAN_INTRO_MS;
+  // Show the capsule slightly after entry so the opacity transition runs, then remove it at 2.5s.
+  cleanPopShowTimer = setTimeout(() => { cleanPopShowTimer = 0; if (!S.clean) return; document.body.classList.add('clean-pop'); setRevealAccess(true); }, 30);
+  cleanPopTimer = setTimeout(() => {
+    cleanPopTimer = 0; if (!S.clean) return;
+    document.body.classList.remove('clean-pop');
+    if (!document.body.classList.contains('clean-reveal')) setRevealAccess(false);
+  }, CLEAN_INTRO_MS);
+}
+function hideCleanReveal() {
+  clearTimeout(cleanRevealTimer); cleanRevealTimer = 0;
+  document.body.classList.remove('clean-reveal');
+  if (!document.body.classList.contains('clean-pop')) setRevealAccess(false);
+}
+function resetCleanCursor() {
+  clearTimeout(cleanCursorTimer); document.body.classList.remove('cursor-idle');
+  if (S.clean) cleanCursorTimer = setTimeout(() => { if (S.clean) document.body.classList.add('cursor-idle'); }, 2400);
+}
+function cleanInHotzone(x, y) {
+  if (!isFinite(x) || !isFinite(y)) return false;
+  const r = DOM.uiRevealZone.getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
+function setCleanView(on, opts = {}) {
+  on = !!on;
+  if (on === S.clean) return;
+  S.clean = on; document.body.classList.toggle('clean-view', on);
+  hideCleanTip(); clearCleanPopTimers(); clearTimeout(cleanRevealTimer); cleanRevealTimer = 0; clearTimeout(cleanCursorTimer);
+  document.body.classList.remove('clean-pop', 'clean-reveal', 'cursor-idle');
+  if (on) {
+    cleanPrevFocus = document.activeElement; cleanLastPtr.x = -9999; cleanLastPtr.y = -9999;
+    DOM.uiRevealZone.inert = false; DOM.uiRevealZone.setAttribute('aria-hidden', 'false');
+    if (!DOM.hint.classList.contains('gone')) DOM.hint.classList.add('gone');
+    startCleanIntro();
+    if (opts.tip !== false) showCleanTip(opts.tip && opts.tip !== true ? opts.tip : undefined);
+    resetCleanCursor();
+  } else {
+    cleanIntroUntil = 0; setRevealAccess(false);
+    DOM.uiRevealZone.inert = true; DOM.uiRevealZone.setAttribute('aria-hidden', 'true');
+    if (cleanPrevFocus && cleanPrevFocus.focus) { try { cleanPrevFocus.focus({ preventScroll: true }); } catch (e) {} }
+    cleanPrevFocus = null; resetCleanCursor();
+  }
+  updateDock();
+}
+function revealCleanUI() {
+  if (!S.clean || performance.now() < cleanIntroUntil) return;
+  clearTimeout(cleanRevealTimer); cleanRevealTimer = 0;
+  clearCleanPopTimers(); document.body.classList.remove('clean-pop');
+  document.body.classList.add('clean-reveal'); setRevealAccess(true); resetCleanCursor();
+}
+function scheduleCleanRevealHide() {
+  if (!S.clean || !document.body.classList.contains('clean-reveal') || cleanRevealTimer) return;
+  cleanRevealTimer = setTimeout(() => {
+    cleanRevealTimer = 0; if (!S.clean) return;
+    if (cleanInHotzone(cleanLastPtr.x, cleanLastPtr.y)) return;
+    hideCleanReveal();
+  }, CLEAN_REVEAL_HIDE_MS);
+}
+function handleCleanPointer(e) {
+  if (!S.clean) return;
+  if (e && typeof e.clientX === 'number') { cleanLastPtr.x = e.clientX; cleanLastPtr.y = e.clientY; }
+  const inside = cleanInHotzone(cleanLastPtr.x, cleanLastPtr.y);
+  if (inside) { if (performance.now() >= cleanIntroUntil) revealCleanUI(); }
+  else scheduleCleanRevealHide();
+}
+function bindCleanViewEvents() {
+  // Only pointer events inside the top-right hotzone (or the capsule, which sits inside it) reveal the pill.
+  DOM.uiRevealZone.addEventListener('pointerenter', handleCleanPointer);
+  DOM.uiRevealZone.addEventListener('pointermove', handleCleanPointer);
+  DOM.uiRevealZone.addEventListener('pointerleave', handleCleanPointer);
+  DOM.uiRevealZone.addEventListener('pointerdown', (e) => {
+    if (!S.clean) return;
+    cleanLastPtr.x = e.clientX; cleanLastPtr.y = e.clientY;
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') { setCleanView(false); return; }
+    if (performance.now() >= cleanIntroUntil) revealCleanUI();
+  });
+  DOM.uiRevealBtn.addEventListener('pointerenter', handleCleanPointer);
+  DOM.uiRevealBtn.addEventListener('pointermove', handleCleanPointer);
+  DOM.uiRevealBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); setCleanView(false); });
+  document.addEventListener('pointermove', (e) => { if (!S.clean) return; resetCleanCursor(); handleCleanPointer(e); }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { cleanLastPtr.x = -9999; cleanLastPtr.y = -9999; scheduleCleanRevealHide(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === 'h' || e.key === 'H') { e.preventDefault(); setCleanView(!S.clean, { tip: true }); }
+    else if (e.key === 'Escape' && S.clean) { e.preventDefault(); setCleanView(false); }
+  });
+}
+
+/* ---------- Scene input (star click, drag threshold, hint) ---------- */
+const raycaster = new THREE.Raycaster();
+const _ndc = new THREE.Vector2();
+let downX = 0, downY = 0, downId = -1, downOnCanvas = false, moving = false, downT = 0;
+function starHitTest(e) {
+  if (S.morph > 0.8) return false;
+  const rect = canvas.getBoundingClientRect();
+  _ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  _ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(_ndc, camera);
+  const a = raycaster.intersectObject(starHit, false);
+  if (a.length) return true;
+  const b = raycaster.intersectObject(starMesh, false);
+  return b.length > 0;
+}
+function bindSceneInput() {
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (downOnCanvas) return;
+    downOnCanvas = true; downId = e.pointerId; downX = e.clientX; downY = e.clientY; downT = performance.now(); moving = false;
+    canvas.classList.add('dragging'); DOM.hint.classList.add('gone');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (downOnCanvas && e.pointerId === downId) {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moving = true;
+    } else {
+      canvas.classList.toggle('pointing', !S.clean && starHitTest(e));
+    }
+  });
+  const end = (e) => {
+    if (!downOnCanvas || e.pointerId !== downId) return;
+    const wasTap = !moving && Math.hypot(e.clientX - downX, e.clientY - downY) <= 6 && performance.now() - downT < 620;
+    downOnCanvas = false; downId = -1; moving = false; canvas.classList.remove('dragging');
+    if (wasTap && starHitTest(e)) { toggleScatter(); }
+  };
+  canvas.addEventListener('pointerup', end);
+  canvas.addEventListener('pointercancel', () => { downOnCanvas = false; downId = -1; moving = false; canvas.classList.remove('dragging'); });
+  canvas.addEventListener('pointerleave', () => { canvas.classList.remove('pointing'); });
+  canvas.addEventListener('wheel', () => { DOM.hint.classList.add('gone'); }, { passive: true });
+}
+
+function bindUI() {
+  DOM.btnScatter.addEventListener('click', () => { toggleScatter(); });
+  DOM.btnPlay.addEventListener('click', () => { setAuto(!S.auto); });
+  DOM.btnFull.addEventListener('click', () => { toggleFullscreen(); });
+  DOM.btnClean.addEventListener('click', () => { setCleanView(true, { tip: true }); });
+  document.addEventListener('fullscreenchange', updateFullButton);
+  document.addEventListener('webkitfullscreenchange', updateFullButton);
+  hintTimer = setTimeout(() => DOM.hint.classList.add('gone'), 9000);
+}
+
+/* ---------- Responsive sizing ---------- */
+let wasPortrait = null;
+function applyViewport(forcePose = false) {
+  const W = Math.max(1, window.innerWidth), H = Math.max(1, window.innerHeight);
+  const aspect = W / H, portrait = aspect < 0.95;
+  camera.aspect = aspect; camera.updateProjectionMatrix();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const maxPix = 4.2e6;
+  const pr = Math.max(1, Math.min(dpr, Math.sqrt(maxPix / (W * H))));
+  S.pr = pr; S.viewportH = H;
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+  if (composer) { composer.setPixelRatio(pr); composer.setSize(W, H); }
+  const pix = H / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))), sizeView = clamp(900 / H, 1.0, 1.65);
+  S.pixScale = renderer.getDrawingBufferSize(new THREE.Vector2()).y / 1080;
+  for (const u of [snowUniforms, floorUniforms]) {
+    if (!u) continue; u.uPix.value = pix; u.uDpr.value = pr; u.uSizeView.value = sizeView;
+  }
+  for (const mat of [pMat, ribbonMat]) if (mat) { mat.uniforms.uPixScale.value = S.pixScale; if (mat.uniforms.uRefDepth) mat.uniforms.uRefDepth.value = 10.2; }
+  if (controls) {
+    controls.minDistance = 6.0; controls.maxDistance = 15.5;
+    controls.minPolarAngle = THREE.MathUtils.degToRad(25); controls.maxPolarAngle = THREE.MathUtils.degToRad(87);
+  }
+  if (wasPortrait === null || wasPortrait !== portrait || forcePose) { cameraPose(); wasPortrait = portrait; }
+  if (textRuntime.ready) { const key = currentLayoutKey(); applyTextLayout(key !== textRuntime.key); }
+  if (controls) controls.update();
+}
+
+/* ---------- Debug / QA surface ---------- */
+function snapshot() {
+  const az = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
+  const dist = camera.position.distanceTo(controls.target);
+  const polar = Math.acos(clamp((camera.position.y - controls.target.y) / dist, -1, 1));
+  return {
+    state: S.state, phaseT: S.phaseT, morph: S.morph, auto: S.auto, cleanUI: S.clean, paused: S.paused,
+    scatterCoverage: S.scatterCoverage, particleCount: particlePick.N,
+    treeParticlesIsPoints: treeParticles && treeParticles.isPoints === true,
+    spiralRibbonIsPoints: ribbonPts && ribbonPts.isPoints === true,
+    galaxyFloorIsPoints: floorPts && floorPts.isPoints === true,
+    ribbonCount: ribbonGeo && ribbonGeo.userData.N,
+    photoCount: 0, maxPhotos: 0, focusIndex: -1, photos: [],
+    jewelry: { mode: jewelMode, balls: (JEWEL.ball.active || 0), stars: (JEWEL.starTargets[jewelMode] || []).length, selectedPool: JEWEL.ball.selected.length, starPool: JEWEL.stars.length, starGold: !!JEWEL.starGold, starSnow: !!JEWEL.starSnow },
+    text: { key: textRuntime.key, ready: textRuntime.ready, lines: TEXT_LINES.slice(), line1: TEXT_LINES[0], line2: TEXT_LINES[1], tw: +textRuntime.tw.toFixed(3), th: +textRuntime.th.toFixed(3), cy: +textRuntime.cy.toFixed(3), yaw: +textRuntime.yaw.toFixed(3), tilt: +textRuntime.tilt.toFixed(3), metrics: textRuntime.metrics },
+    camera: { azimuth: +az.toFixed(4), polarDeg: +THREE.MathUtils.radToDeg(polar).toFixed(2), distance: +dist.toFixed(2), idleInMs: Math.max(0, Math.round(cameraIdleUntil - performance.now())), interacting: userInteracting },
+    bloom: bloomPass ? { strength: bloomPass.strength, radius: bloomPass.radius, threshold: bloomPass.threshold } : null,
+    viewport: { w: window.innerWidth, h: window.innerHeight, dpr: S.pr },
+    clean: { revealed: document.body.classList.contains('clean-reveal'), pop: document.body.classList.contains('clean-pop'), tip: DOM.cleanTip.classList.contains('show'), cursorIdle: document.body.classList.contains('cursor-idle'), introActive: performance.now() < cleanIntroUntil, introRemainingMs: Math.max(0, Math.round(cleanIntroUntil - performance.now())), button: { disabled: DOM.uiRevealBtn.disabled, tabIndex: DOM.uiRevealBtn.tabIndex, ariaHidden: DOM.uiRevealBtn.getAttribute('aria-hidden') } },
+    dockLabels: { scatter: DOM.lblScatterFull.textContent, play: DOM.lblPlayFull.textContent, full: DOM.lblFullFull.textContent, clean: DOM.lblCleanFull.textContent }
+  };
+}
+
+function setupControls() {
+  controls = new OrbitControls(camera, canvas);
+  controls.target.set(0, 0.25, 0);
+  controls.enableDamping = true; controls.dampingFactor = 0.055;
+  controls.enablePan = false; controls.rotateSpeed = 0.62; controls.zoomSpeed = 0.72;
+  controls.minDistance = 6.0; controls.maxDistance = 15.5;
+  controls.minPolarAngle = THREE.MathUtils.degToRad(25); controls.maxPolarAngle = THREE.MathUtils.degToRad(87);
+  controls.autoRotate = true; controls.autoRotateSpeed = 0.42;
+  controls.addEventListener('start', () => { userInteracting = true; cameraIdleUntil = performance.now() + 4600; DOM.hint.classList.add('gone'); });
+  controls.addEventListener('end', () => { userInteracting = false; cameraIdleUntil = performance.now() + 4600; });
+}
+
+function exposeDebug() {
+  const advance = (sec) => {
+    let left = Math.max(0, sec), guard = 0;
+    while (left > 1e-4 && guard++ < 2400) {
+      const dt = Math.min(1 / 60, left);
+      updateState(dt);
+      updateCameraControls(dt); updateVisuals(dt); controls.update();
+      left -= dt;
+    }
+    composer.render();
+  };
+  window.__xmas = {
+    get state() { return S.state; }, get phase() { return S.phaseT; }, get morph() { return S.morph; }, get auto() { return S.auto; }, get cleanUI() { return S.clean; },
+    get particleCount() { return particlePick.N; }, get photos() { return []; }, get photoCount() { return 0; }, get maxPhotos() { return 0; }, get focusIndex() { return -1; },
+    beginScatter: beginScatterInternal, beginRegroup: beginRegroupInternal, toggleScatter, setAuto, setCleanView, snapshot, toast,
+    setAutoRotate(v) { controls.autoRotate = !!v; },
+    _debug: {
+      S, textRuntime, JEWEL, textCoordWorld, jewelMode: () => jewelMode, get camera() { return camera; }, controls, get composer() { return composer; }, get bloomPass() { return bloomPass; }, get renderer() { return renderer; }, scene, THREE,
+      get treeParticles() { return treeParticles; }, get pMat() { return pMat; }, get pGeo() { return pGeo; }, get ribbonGeo() { return ribbonGeo; }, get ribbonPts() { return ribbonPts; }, get floorPts() { return floorPts; }, get snowPts() { return snowPts; }, get ornaments() { return ornaments; }, get starGroup() { return starGroup; }, get starMesh() { return starMesh; },
+      setLoopPaused(v) { S.loopPaused = !!v; }, setPhaseT(v) { S.phaseT = v; }, advance, applyViewport, applyTextLayout, updateTextDims, toggleScatter, updateDock,
+      updateState, updateCameraControls, updateVisuals, cameraPose, render() { composer.render(); },
+      starScreen() { const v = new THREE.Vector3(0, 0, 0).applyMatrix4(starGroup.matrixWorld).project(camera); return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, z: v.z }; }
+    }
+  };
+}
+
+/* ============================================================
+   12. Animation loop & boot
+   ============================================================ */
+function animate() {
+  requestAnimationFrame(animate);
+  if (S.loopPaused) { clock.getDelta(); return; }
+  const dt = Math.min(clock.getDelta(), 0.1);
+  updateState(dt);
+  updateCameraControls(dt);
+  updateVisuals(dt);
+  controls.update();
+  composer.render();
+}
+
+async function boot() {
+  try {
+    initState();
+    setupRenderer();
+    setupEnvironment();
+    setupBackground();
+    setupLights();
+    setupComposer();
+    setupSnow();
+    setupGalaxyFloor();
+    setupControls();
+    setupStar();
+    buildOrnaments();
+    buildTreeParticles();
+    buildRibbon();
+    await initTextLayouts();
+    applyViewport(true);
+    updateDock(); updateFullButton(); bindUI(); bindCleanViewEvents(); bindSceneInput(); exposeDebug();
+    window.addEventListener('resize', () => { clearTimeout(window.__rsz); window.__rsz = setTimeout(() => applyViewport(false), 60); });
+    window.addEventListener('orientationchange', () => setTimeout(() => applyViewport(false), 180));
+    document.addEventListener('visibilitychange', () => { clock.getDelta(); });
+    clock.getDelta();
+    animate();
+    // let the first composed frame settle, then lift the curtain
+    requestAnimationFrame(() => requestAnimationFrame(() => { requestAnimationFrame(() => { loader.classList.add('hidden'); S.booted = true; S.bootedAt = performance.now(); }); }));
+  } catch (err) {
+    console.error(err);
+    loader.classList.add('failed');
+    const sub = loader.querySelector('.loader-sub'); if (sub) sub.textContent = 'The lights could not be lit';
+    S.bootError = String(err && err.stack || err);
+  }
+}
+boot();
+
+
+</script>
+</body>
+</html>
